@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172329">
+  <meta name="description" content="A small browser game foundation. Explore a reproducible world with keyboard or touch controls.">
+  <title>Private Game · Field study</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23172329'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23b9eedb'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles/main.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <main class="app" aria-labelledby="title">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><div><h1 id="title">Field study</h1><p>PRIVATE GAME <span> / </span> PROTOTYPE 0.1</p></div></div>
+      <div class="topbar-actions"><span id="run-status" class="run-status">Starting</span><button id="pause" type="button" disabled>Pause</button></div>
+    </header>
+    <section class="field" aria-label="Movement experiment">
+      <canvas id="world" tabindex="0" aria-label="Generated map. Move using W A S D, arrow keys, or the directional buttons below. Press Escape to pause."></canvas>
+      <div class="field-label"><span class="overline">MOVEMENT EXPERIMENT</span><p>A small world to build on.</p></div>
+      <div class="coordinate-label" aria-hidden="true"><span>POSITION</span><output id="position">—</output></div>
+      <div id="pause-overlay" class="pause-overlay" hidden><div><span class="overline">SIMULATION PAUSED</span><h2>Take your time.</h2><button id="resume" type="button">Resume exploring</button></div></div>
+      <div id="direction-pad" class="direction-pad" aria-label="Movement controls">
+        <button class="up" data-direction="up" type="button" aria-label="Move up">↑</button>
+        <button class="left" data-direction="left" type="button" aria-label="Move left">←</button>
+        <span class="pad-center" aria-hidden="true">·</span>
+        <button class="right" data-direction="right" type="button" aria-label="Move right">→</button>
+        <button class="down" data-direction="down" type="button" aria-label="Move down">↓</button>
+      </div>
+      <div class="movement-hint"><span><kbd>W A S D</kbd> or <kbd>↑ ← ↓ →</kbd></span><p>Move around. The camera follows you.</p></div>
+    </section>
+    <footer class="workbench">
+      <form id="seed-form"><label for="seed">World seed</label><div class="seed-controls"><input id="seed" name="seed" value="first-light" maxlength="80" required autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit">Generate</button></div></form>
+      <dl class="map-facts"><div><dt>Walkable</dt><dd id="walkable">—</dd></div><div><dt>Connected</dt><dd id="connected">—</dd></div><div><dt>Map</dt><dd id="map-size">—</dd></div></dl>
+      <div class="save-status"><span id="storage-status">Local session</span><p>Seed + position saved on this device.</p></div>
+      <p id="notice" role="status" aria-live="polite">Loading the experiment…</p>
+    </footer>
+    <noscript>This experiment needs JavaScript. Enable JavaScript and reload the page.</noscript>
+  </main>
+</body>
+</html>
