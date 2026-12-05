@@ -4,7 +4,7 @@ import { characters } from './content.js';
 import { seedNumber, random } from './random.js';
 import { spawnEnemy } from './spawning.js';
 import { offerBlessings } from './upgrades.js';
-import { distance, event, castNova, updateEnemies, updateWeapons, updateProjectiles } from './combat.js';
+import { distance, event, updateEnemies, updateWeapons, updateProjectiles } from './combat.js';
 import { buildFlowField } from '../world/navigation.js';
 import { canOccupy } from '../world/grid.js';
 
@@ -18,8 +18,7 @@ export function createRun(world, characterId = 'penitent') {
     shrines: (world.shrines ?? []).map(shrine => ({ ...shrine, used: false })) });
   Object.assign(state.player, { hp: character.hp, maxHp: character.hp, damage: character.damage, interval: character.interval,
     magnet: character.magnet, multishot: character.multishot ?? 1, halo: character.halo ?? 0, censer: 0,
-    ranks: {}, level: 1, xp: 0, xpNext: 9, invincible: 0, dashTime: 0, dashCooldown: 0, dashRecovery: 2.4,
-    facingX: 0, facingY: 1, dashX: 0, dashY: 1, novaCooldown: 0, novaRecovery: 15, novaDamage: 90, novaRadius: 260,
+    ranks: {}, level: 1, xp: 0, xpNext: 9, invincible: 0, facingX: 0, facingY: 1,
     shotClock: 0, censerClock: 2 });
   for (let i = 0; i < 140; i++) {
     const x = (1 + random(state) * (world.columns - 2)) * world.tileSize;
@@ -41,20 +40,9 @@ export function stepRun(state, world, intent, dt, context = {}) {
   const wave = 1 + Math.floor(state.time / 30);
   if (wave !== state.wave) { state.wave = wave; event(state, 'wave', p.x, p.y, { wave }); }
   p.invincible = Math.max(0, p.invincible - dt);
-  p.dashCooldown = Math.max(0, p.dashCooldown - dt); p.novaCooldown = Math.max(0, p.novaCooldown - dt);
   const length = Math.hypot(intent.x || 0, intent.y || 0);
   if (length > .05) { p.facingX = intent.x / length; p.facingY = intent.y / length; }
-  if (intent.dash && p.dashCooldown === 0) {
-    p.dashTime = .21; p.dashCooldown = p.dashRecovery; p.dashX = p.facingX; p.dashY = p.facingY;
-    event(state, 'dash', p.x, p.y);
-  }
-  if (p.dashTime > 0) {
-    const speed = p.speed; p.speed = 760;
-    stepSimulation(state, world, { x: p.dashX, y: p.dashY }, dt); p.speed = speed;
-    p.dashTime = Math.max(0, p.dashTime - dt);
-  } else stepSimulation(state, world, intent, dt);
-  if (intent.nova) castNova(state);
-  if (state.status !== 'playing') return;
+  stepSimulation(state, world, intent, dt);
   const cell = Math.floor(p.y / world.tileSize) * world.columns + Math.floor(p.x / world.tileSize);
   if (cell !== state.flowCell) { state.flow = buildFlowField(world, p); state.flowCell = cell; }
   state.spawnClock -= dt;
@@ -88,7 +76,7 @@ export function stepRun(state, world, intent, dt, context = {}) {
   for (const shrine of state.shrines) {
     if (!shrine.used && distance(shrine, p) < 62) {
       shrine.used = true; p.hp = Math.min(p.maxHp, p.hp + 50); p.xp += 12; state.souls += 12;
-      p.novaCooldown = 0; event(state, 'shrine', shrine.x, shrine.y);
+      event(state, 'shrine', shrine.x, shrine.y);
     }
   }
   state.pickups = state.pickups.filter(pickup => !pickup.taken);

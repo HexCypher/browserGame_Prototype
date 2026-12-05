@@ -37,8 +37,7 @@ export function createAudio() {
         if (event.type === 'shot' && context.currentTime - lastShot > .08) { tone(370, 120, .08, .045, 'triangle'); lastShot = context.currentTime; }
         if (event.type === 'soul') tone(850 + event.x % 200, 1200, .1, .035);
         if (event.type === 'hurt') tone(95, 35, .24, .16, 'sawtooth');
-        if (event.type === 'dash') tone(160, 470, .12, .05, 'triangle');
-        if (['nova', 'boss', 'bell'].includes(event.type)) { tone(82, 65, 1.3, .2); tone(245, 240, .7, .08); }
+        if (['boss', 'bell'].includes(event.type)) { tone(82, 65, 1.3, .2); tone(245, 240, .7, .08); }
         if (['level', 'shrine', 'victory'].includes(event.type)) { tone(330, 660, .7, .1); tone(495, 990, .8, .06); }
         if (event.type === 'death') tone(140, 25, 1.5, .15);
       }

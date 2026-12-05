@@ -8,7 +8,7 @@ export function event(state, type, x, y, extra = {}) { state.events.push({ type,
 
 export function hurtPlayer(state, amount) {
   const p = state.player;
-  if (state.status !== 'playing' || p.invincible > 0 || p.dashTime > 0) return false;
+  if (state.status !== 'playing' || p.invincible > 0) return false;
   p.hp = Math.max(0, p.hp - amount); p.invincible = .75;
   event(state, 'hurt', p.x, p.y, { amount });
   if (p.hp === 0) { state.status = 'dead'; event(state, 'death', p.x, p.y); }
@@ -32,15 +32,6 @@ function bullet(state, source, angle, speed, hostile, extra = {}) {
   if (state.bullets.length >= 650) return;
   state.bullets.push({ x: source.x, y: source.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
     hostile, radius: hostile ? 5 : 4, damage: hostile ? 10 : state.player.damage, life: hostile ? 7 : 1.15, ...extra });
-}
-
-export function castNova(state) {
-  const p = state.player;
-  if (state.status !== 'playing' || p.novaCooldown > 0) return false;
-  p.novaCooldown = p.novaRecovery; p.invincible = Math.max(p.invincible, .45);
-  state.bullets = state.bullets.filter(b => !b.hostile || distance(b, p) > p.novaRadius + 70);
-  for (const enemy of state.enemies) if (distance(enemy, p) <= p.novaRadius + enemy.radius) hitEnemy(state, enemy, p.novaDamage);
-  event(state, 'nova', p.x, p.y, { radius: p.novaRadius }); return true;
 }
 
 export function updateWeapons(state, world, dt) {

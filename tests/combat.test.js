@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openWorld } from './helpers.js';
 import { createRun, stepRun } from '../src/simulation/run.js';
 import { spawnEnemy } from '../src/simulation/spawning.js';
-import { castNova, hurtPlayer, hitEnemy, updateWeapons, updateEnemies, updateProjectiles } from '../src/simulation/combat.js';
+import { hurtPlayer, hitEnemy, updateWeapons, updateEnemies, updateProjectiles } from '../src/simulation/combat.js';
 import { offerBlessings, chooseBlessing } from '../src/simulation/upgrades.js';
 import { blessings } from '../src/simulation/content.js';
 import { buildFlowField, pursue, lineClear } from '../src/world/navigation.js';
@@ -50,21 +50,21 @@ test('spawn candidates remain outside desktop/mobile views and inside the map, i
   const small=openWorld();const run=createRun(small);assert.equal(spawnEnemy(run,small,{left:-10000,right:10000,top:-10000,bottom:10000}),null);
 });
 
-test('dash moves quickly, gives immunity, obeys walls and cannot bypass its cooldown', () => {
-  const {state,world,p}=scenario();const start=p.x;
-  stepRun(state,world,{x:1,y:0,dash:true},1/60);assert.ok(p.x-start>10);assert.ok(p.dashCooldown>2);
-  assert.equal(hurtPlayer(state,50),false);const cooldown=p.dashCooldown;
-  stepRun(state,world,{x:1,y:0,dash:true},1/60);assert.ok(p.dashCooldown<cooldown);
-  const col=Math.floor(p.x/world.tileSize)+2;world.tiles[Math.floor(p.y/world.tileSize)*world.columns+col]=1;
-  for(let i=0;i<100;i++) stepRun(state,world,{x:1,y:0},1/60);
-  assert.ok(p.x+p.radius<=col*world.tileSize+.001);assert.ok(canOccupy(world,p.x,p.y,p.radius));
+test('runs accept only movement: legacy ability intents have no combat or movement effects', () => {
+  const {state,world,p}=scenario(), baseline=structuredClone(state);
+  stepRun(state,world,{x:.5,y:0,dash:true,nova:true},1/60);
+  stepRun(baseline,world,{x:.5,y:0},1/60);assert.deepEqual(state,baseline);
+  assert.ok(Object.keys(p).every(key=>!/(dash|nova)/i.test(key)));assert.equal('absolution' in blessings,false);
+  assert.equal(hurtPlayer(state,20),true);assert.equal(hurtPlayer(state,20),false);
+  for(let i=0;i<46;i++) stepRun(state,world,{},1/60);
+  assert.equal(hurtPlayer(state,20),true);
 });
 
-test('Absolution clears nearby hostile shots, deals damage, and waits for recovery', () => {
-  const {state,world,p}=scenario();const enemy=enemyAt(state,world,'gargoyle',100);
-  state.bullets=[{x:p.x,y:p.y,hostile:true},{x:p.x+600,y:p.y,hostile:true},{x:p.x,y:p.y,hostile:false}];
-  assert.equal(castNova(state),true);assert.equal(state.bullets.length,2);assert.equal(enemy.hp,15);assert.equal(p.novaCooldown,15);
-  assert.equal(castNova(state),false);assert.equal(enemy.hp,15);assert.equal(hurtPlayer(state,10),false);
+test('passive relics still damage enemies automatically without player actions', () => {
+  const {state,world,p}=scenario();const enemy=enemyAt(state,world,'gargoyle',83);
+  p.shotClock=100;p.halo=1;updateWeapons(state,world,1/60);assert.equal(enemy.hp,75);
+  p.halo=0;p.censer=1;p.censerClock=0;updateWeapons(state,world,1/60);assert.equal(enemy.hp,33);
+  state.status='upgrade';state.choices=['stride'];const speed=p.speed;chooseBlessing(state,'stride');assert.equal(p.speed,speed*1.1);
 });
 
 test('auto-fire finds visible targets; projectiles damage once and walls stop them', () => {
@@ -105,16 +105,16 @@ test('level choices pause the world, reject unoffered choices, and never exceed 
   state.status='upgrade';state.choices=['restore'];p.hp=1;chooseBlessing(state,'restore');assert.equal(p.hp,p.maxHp);
 });
 
-test('reliquaries heal and refill Absolution exactly once', () => {
-  const {state,world,p}=scenario();p.hp=1;p.novaCooldown=10;state.shrines=[{id:0,x:p.x,y:p.y,used:false}];
-  stepRun(state,world,{},1/60);assert.equal(state.shrines[0].used,true);assert.equal(p.novaCooldown,0);assert.equal(state.souls,12);assert.equal(p.hp,59);
+test('reliquaries heal and grant souls exactly once', () => {
+  const {state,world,p}=scenario();p.hp=1;state.shrines=[{id:0,x:p.x,y:p.y,used:false}];
+  stepRun(state,world,{},1/60);assert.equal(state.shrines[0].used,true);assert.equal(state.souls,12);assert.equal(p.hp,59);
   chooseBlessing(state,state.choices[0]);state.status='playing';state.player.xp=0;const hp=p.hp;
   stepRun(state,world,{},1/60);assert.equal(state.souls,12);assert.equal(p.hp,hp);
 });
 
 test('death and victory stop simulation and new runs reset all transient state', () => {
   const {state,world,p}=scenario();assert.equal(hurtPlayer(state,1000),true);assert.equal(state.status,'dead');assert.equal(p.hp,0);
-  const snapshot=structuredClone(state);stepRun(state,world,{x:1,dash:true},1/60);assert.deepEqual(state,snapshot);
+  const snapshot=structuredClone(state);stepRun(state,world,{x:1},1/60);assert.deepEqual(state,snapshot);
   const fresh=createRun(world,'exile');assert.equal(fresh.status,'ready');assert.equal(fresh.player.halo,1);fresh.status='playing';
   const boss=enemyAt(fresh,world,'boss',100);hitEnemy(fresh,boss,10000);assert.equal(fresh.status,'won');assert.equal(fresh.bossDefeated,true);
   assert.equal(hurtPlayer(fresh,1000),false);assert.equal(fresh.kills,1);hitEnemy(fresh,boss,10000);assert.equal(fresh.kills,1);
@@ -131,7 +131,7 @@ test('flow navigation takes enemies around a wall through an open gap', () => {
 test('identical worlds, intents, and viewport constraints replay deterministically', () => {
   const {world}=scenario();const a=createRun(world,'oracle'),b=createRun(world,'oracle');a.status=b.status='playing';
   for(let i=0;i<2400;i++) {
-    const intent={x:Math.cos(i/150),y:Math.sin(i/150),dash:i%160===0,nova:i%950===0};
+    const intent={x:Math.cos(i/150),y:Math.sin(i/150)};
     for(const state of [a,b]) {if(state.status==='upgrade') chooseBlessing(state,state.choices[0]);stepRun(state,world,intent,1/60);state.events=[];}
   }
   assert.deepEqual(a,b);
@@ -141,7 +141,7 @@ test('a three-minute stress run reaches the boss with bounded live entities and 
   const world=generateCathedral('stress-vigil',config.world).world,state=createRun(world,'exile');state.status='playing';state.player.hp=state.player.maxHp=100000;
   for(let i=0;i<10810;i++) {
     if(state.status==='upgrade') chooseBlessing(state,state.choices[0]);
-    stepRun(state,world,{x:Math.cos(i/280),y:Math.sin(i/280),dash:i%180===0,nova:i%910===0},1/60);state.events=[];
+    stepRun(state,world,{x:Math.cos(i/280),y:Math.sin(i/280)},1/60);state.events=[];
     assert.ok(state.enemies.length<=146);assert.ok(state.bullets.length<=650);assert.ok(state.pickups.length<=1400);
     assert.ok(Number.isFinite(state.player.x)&&Number.isFinite(state.player.y));assert.ok(canOccupy(world,state.player.x,state.player.y,state.player.radius));
   }

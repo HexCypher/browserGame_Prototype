@@ -10,10 +10,9 @@ export const blessings = Object.freeze({
   fork: { name: 'Splintered vow', icon: '⋔', kind: 'WEAPON', description: 'Fire one additional bolt in each volley.', max: 3 },
   halo: { name: 'Crown of thorns', icon: '♜', kind: 'RELIC', description: 'A circling thorn tears through nearby enemies. More ranks add thorns.', max: 4 },
   censer: { name: 'Hallowed censer', icon: '♧', kind: 'RELIC', description: 'Release a damaging pulse every 4 seconds. More ranks strengthen it.', max: 4 },
-  stride: { name: 'Gravewalker', icon: '↟', kind: 'SURVIVAL', description: 'Move 10% faster. Dash recovers 12% sooner.', max: 4 },
+  stride: { name: 'Gravewalker', icon: '↟', kind: 'SURVIVAL', description: 'Move 10% faster.', max: 4 },
   vigor: { name: 'Undying heart', icon: '♥', kind: 'SURVIVAL', description: 'Gain 25 maximum vitality and restore 40 vitality.', max: 4 },
   magnet: { name: 'Soul lantern', icon: '◈', kind: 'SURVIVAL', description: 'Gather souls from 65 units farther away. Restore 15 vitality.', max: 4 },
-  absolution: { name: 'Saintless mercy', icon: '☼', kind: 'RITE', description: 'Absolution hits harder, reaches farther, and recovers 15% sooner.', max: 4 },
 });
 
 export const enemyTypes = Object.freeze({

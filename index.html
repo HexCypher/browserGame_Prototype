@@ -12,7 +12,7 @@
 </head>
 <body>
   <main id="game" data-state="ready">
-    <canvas id="world" tabindex="0" aria-label="The ruined cathedral. Move with WASD or arrows. Weapons fire automatically. Space to dash, E for Absolution, Escape to pause."></canvas>
+    <canvas id="world" tabindex="0" aria-label="The ruined cathedral. Move with your chosen touch controls, WASD, or arrow keys. Weapons fire automatically. Escape to pause."></canvas>
     <div class="screen-border" aria-hidden="true"></div>
     <header class="hud" id="hud">
       <div class="vitals"><div class="vitals-title"><span id="covenant-name">The Penitent</span><span id="health-text">120 / 120</span></div><div class="health-track"><div id="health-fill"></div></div><div class="soul-row"><span id="level">I</span><div class="soul-track"><div id="soul-fill"></div></div><span id="xp-text">0 / 9</span></div></div>
@@ -26,15 +26,18 @@
     <div class="relics" id="relics" aria-label="Acquired blessings"></div>
     <div id="controls" class="controls">
       <div id="direction-pad" class="direction-pad" aria-label="Movement controls"><button class="up" data-direction="up" aria-label="Move up">↑</button><button class="left" data-direction="left" aria-label="Move left">←</button><span class="pad-center" aria-hidden="true">◇</span><button class="right" data-direction="right" aria-label="Move right">→</button><button class="down" data-direction="down" aria-label="Move down">↓</button></div>
-      <div class="movement-hint"><kbd>W A S D</kbd><span>MOVE</span></div>
-      <div class="abilities"><button id="dash" class="ability"><span class="ability-icon" aria-hidden="true">↟</span><span>Shadowstep<small id="dash-cooldown">SPACE / SHIFT</small></span></button><button id="nova" class="ability"><span class="ability-icon" aria-hidden="true">☼</span><span>Absolution<small id="nova-cooldown">E · READY</small></span></button></div>
+      <div id="joystick-zone" class="joystick-zone" role="group" aria-label="Stationary movement joystick">
+        <div id="joystick-base" class="joystick-base" aria-hidden="true"><div id="joystick-thumb" class="joystick-thumb">◇</div></div>
+        <span id="joystick-hint" class="joystick-hint">DRAG TO MOVE</span>
+      </div>
+      <div class="movement-hint"><kbd>W A S D / ↑ ← ↓ →</kbd><span>MOVE · AUTO-FIRE</span></div>
     </div>
 
     <section id="menu" class="overlay menu" aria-labelledby="title">
       <div class="menu-shell">
         <div class="menu-art" aria-hidden="true"><div class="arch arch-outer"></div><div class="arch arch-inner"></div><div class="rose"><span>✦</span></div><div class="great-cross">✝</div><div class="art-caption">THE LIGHT HAS LEFT.<br>THE VOW REMAINS.</div><div class="art-floor"></div></div>
         <div class="menu-content">
-          <div class="edition"><span class="little-cross">✝</span> A GOTHIC SURVIVAL EXPERIMENT <span>02</span></div>
+          <div class="edition"><span class="little-cross">✝</span> A GOTHIC SURVIVAL EXPERIMENT <span>03</span></div>
           <h1 id="title">VESPER</h1><p class="subtitle"><span></span> THE BLACK BELL <span></span></p>
           <p class="intro">Beneath a godless cathedral, the dead keep vigil.<br>Gather their souls. Break your vows. Silence the bell.</p>
           <div class="section-label"><span>01</span> CHOOSE YOUR COVENANT</div>
@@ -43,16 +46,17 @@
             <button data-character="oracle" aria-pressed="false"><span class="covenant-sigil">✧</span><span><strong>The Oracle</strong><small>ASH & STARLIGHT</small></span><em>Two bolts. Fragile flesh.</em></button>
             <button data-character="exile" aria-pressed="false"><span class="covenant-sigil">♜</span><span><strong>The Exile</strong><small>THORN & SHADOW</small></span><em>Swift feet. Orbiting thorns.</em></button>
           </div>
+          <div class="touch-settings"><label for="menu-touch-controls">TOUCH MOVEMENT</label><select id="menu-touch-controls" aria-describedby="menu-touch-hint"><option value="arrows">On-screen arrows</option><option value="fixed" selected>Stationary joystick</option><option value="floating">Floating joystick</option></select><p id="menu-touch-hint">Drag the stationary pad. A longer drag moves you faster.</p></div>
           <form id="begin-form"><button class="primary begin" id="begin" type="submit"><span>BEGIN THE VIGIL</span><span aria-hidden="true">⟶</span></button><details class="seed-details"><summary>Cathedral seed</summary><label for="seed">The same seed rebuilds the same cathedral.</label><input id="seed" maxlength="80" required value="the-black-bell" autocomplete="off" autocapitalize="off" spellcheck="false"></details></form>
-          <div class="menu-controls"><span><kbd>WASD</kbd> move</span><span><kbd>SPACE</kbd> dash</span><span><kbd>E</kbd> clear bullets</span><span>Auto-fire · Touch ready</span></div>
-          <p class="menu-objective">Endure 2½ minutes. Then defeat the Bellkeeper.<br><span>Gold reliquaries restore health and Absolution.</span></p>
+          <div class="menu-controls"><span><kbd>WASD / ARROWS</kbd> on desktop</span><span>Move to survive · Weapons fire automatically</span></div>
+          <p class="menu-objective">Endure 2½ minutes. Then defeat the Bellkeeper.<br><span>Gold reliquaries restore health and grant souls.</span></p>
           <div class="menu-footer"><span id="records">NO VIGILS RECORDED</span><button id="menu-sound" class="text-button">Sound off</button><label><input id="menu-reduced" type="checkbox"> Reduced effects</label></div>
           <p id="notice" class="notice" role="status" aria-live="polite">Loading the cathedral…</p>
         </div>
       </div>
     </section>
 
-    <section id="pause-overlay" class="overlay modal" aria-labelledby="pause-title" hidden><div class="panel"><span class="ornament">✦</span><span class="eyebrow">THE DEAD CAN WAIT</span><h2 id="pause-title">A moment of silence.</h2><p>Move to gather souls. Your weapon aims itself.<br>Dash through danger. Absolution clears nearby bullets.</p><button id="resume" class="primary">RETURN TO THE VIGIL</button><div class="button-row"><button id="restart-pause">Restart vigil</button><button id="return-menu">Change covenant</button></div><label class="check"><input id="reduced-effects" type="checkbox"> Reduced flashes and particles</label><span class="footnote">Runs pause when you leave the window.</span></div></section>
+    <section id="pause-overlay" class="overlay modal" aria-labelledby="pause-title" hidden><div class="panel"><span class="ornament">✦</span><span class="eyebrow">THE DEAD CAN WAIT</span><h2 id="pause-title">A moment of silence.</h2><p>Move to gather souls and avoid the dead.<br>Your weapons and relics attack automatically.</p><div class="touch-settings"><label for="pause-touch-controls">TOUCH MOVEMENT</label><select id="pause-touch-controls" aria-describedby="pause-touch-hint"><option value="arrows">On-screen arrows</option><option value="fixed" selected>Stationary joystick</option><option value="floating">Floating joystick</option></select><p id="pause-touch-hint">Drag the stationary pad. A longer drag moves you faster.</p></div><button id="resume" class="primary">RETURN TO THE VIGIL</button><div class="button-row"><button id="restart-pause">Restart vigil</button><button id="return-menu">Change covenant</button></div><label class="check"><input id="reduced-effects" type="checkbox"> Reduced flashes and particles</label><span class="footnote">Runs pause when you leave the window.</span></div></section>
     <section id="upgrade-overlay" class="overlay modal" aria-labelledby="upgrade-title" hidden><div class="upgrade-panel"><span class="ornament">✦</span><span class="eyebrow" id="upgrade-level">SOUL ASCENDANT</span><h2 id="upgrade-title">A blessing. A burden.</h2><p>Choose what remains of you.</p><div id="blessing-choices" class="blessing-choices"></div><span class="footnote">The world waits. Choose with a click, tap, or 1 · 2 · 3.</span></div></section>
     <section id="result-overlay" class="overlay modal" aria-labelledby="result-title" hidden><div class="panel"><span class="ornament" id="result-icon">✝</span><span class="eyebrow" id="result-eyebrow">THE CATHEDRAL REMEMBERS</span><h2 id="result-title">Your vigil ends.</h2><p id="result-copy">The bell tolls for another.</p><dl class="results"><div><dt>ENDURED</dt><dd id="result-time">00:00</dd></div><div><dt>SLAIN</dt><dd id="result-kills">0</dd></div><div><dt>ASCENSION</dt><dd id="result-level">1</dd></div></dl><button id="restart-result" class="primary">RISE AGAIN</button><button id="result-menu" class="text-button">Choose another covenant</button><span class="footnote" id="result-record">Your records are saved on this device.</span></div></section>
     <noscript>This game needs JavaScript. Enable it and reload to enter the cathedral.</noscript>

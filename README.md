@@ -14,7 +14,7 @@ Choose a covenant, gather lost souls, and survive until the Black Bell awakens a
 | The Oracle | Twin bolts and wider soul gathering, with less vitality |
 | The Exile | Faster movement and a circling thorn relic |
 
-Souls attract when you approach them. Ascending pauses the world and offers three blessings. Nine blessing types develop bolts, multishot, orbiting thorns, periodic holy pulses, movement, vitality, soul gathering, and Absolution. Four gold reliquaries, marked on the minimap, each restore health, grant souls, and refill Absolution once per run.
+Souls attract when you approach them. Ascending pauses the world and offers three blessings. Eight passive blessing types develop bolts, multishot, orbiting thorns, periodic holy pulses, movement, vitality, and soul gathering. Four gold reliquaries, marked on the minimap, each restore health and grant souls once per run. All weapons and relics attack automatically.
 
 Ghouls pursue, wraiths drift through ruins, acolytes fire fans, and gargoyles telegraph a charge. The Bellkeeper releases rotating rings, aimed volleys, and delayed ground attacks, becoming more dangerous below half health. Bright rose projectiles are hostile; pale gold projectiles are yours. Pillars block movement and projectiles; flying enemies can cross them.
 
@@ -22,13 +22,17 @@ Ghouls pursue, wraiths drift through ruins, acolytes fire fans, and gargoyles te
 
 | Action | Desktop | Touch |
 | --- | --- | --- |
-| Move | WASD or arrow keys | Hold directional buttons; combine for diagonals |
-| Shadowstep | Space or Shift | Tap Shadowstep |
-| Absolution | E | Tap Absolution |
+| Move | WASD or arrow keys, in every mode | Choose arrows, stationary joystick, or floating joystick |
 | Choose blessing | 1 / 2 / 3, or click | Tap a card |
 | Pause / resume | Escape or P | Pause and Return buttons |
 
-Shadowstep briefly prevents damage and moves in your last movement direction. Absolution damages nearby enemies, clears nearby hostile projectiles, and briefly prevents damage. Both have cooldowns shown in the HUD. Weapons need no aiming or fire button.
+Choose **Touch movement** on the title or pause screen. The preference is saved on this device. Stationary joystick is the default, including for existing profiles without a saved preference.
+
+- **On-screen arrows:** hold directional buttons; multiple touches combine for diagonals.
+- **Stationary joystick:** drag the fixed pad at the lower left. Small drags move slowly; larger drags reach normal movement speed.
+- **Floating joystick:** touch and drag anywhere on the playfield. The stick appears at that starting point and disappears on release. Menu and HUD controls remain independently tappable.
+
+Joysticks have a dead zone to prevent drift and a circular speed limit so diagonals are not faster. One finger owns the joystick until released; another touch cannot steal it. Releasing, cancelling a touch, resizing/rotating, pausing, or changing modes clears movement. There are no manually activated combat skills or ability buttons; Space, Shift, and E have no combat binding. Weapons need no aiming or fire button.
 
 Leaving the window or switching tabs pauses the run. Resume explicitly. Sound defaults off; use the sound toggle for the ambient drone and combat cues. Reduced effects removes damage flashes, hit particles, floating damage numbers, and drifting dust; the system motion preference supplies its initial default. These options are also available before starting.
 
@@ -46,7 +50,7 @@ For a phone on your local network, run `npm run dev -- --host 0.0.0.0` and visit
 
 ## Records and seeds
 
-The cathedral seed, covenant, sound/effect preferences, completed vigils, victories, longest survival, and highest kill count are saved on this device using a validated versioned profile. Records update only after death or victory; restarting or abandoning a run does not count as completing it. Active runs are **not** restored after reload. Storage failure leaves play available for the current page session. The previous movement experiment's save key is left untouched.
+The cathedral seed, covenant, touch-control choice, sound/effect preferences, completed vigils, victories, longest survival, and highest kill count are saved on this device using a validated versioned profile. Existing records and preferences are retained when adding the new touch-control field. Records update only after death or victory; restarting or abandoning a run does not count as completing it. Active runs are **not** restored after reload. Storage failure leaves play available for the current page session. The previous movement experiment's save key is left untouched.
 
 Open **Cathedral seed** on the title screen to change the map. The same seed and generation configuration reproduce the same map. Combat is also deterministic given the same seed, covenant, fixed ticks, input, upgrade decisions, and world-space spawn exclusion rectangles; changing viewport size changes spawn opportunities.
 
@@ -58,7 +62,7 @@ Open **Cathedral seed** on the title screen to change the map. The same seed and
 | `src/config.js` | Map and timing configuration |
 | `src/simulation/` | Run state, combat, spawning, blessings, content, deterministic random state |
 | `src/presentation/` | Canvas art, effects, minimap, camera, and synthesized audio |
-| `src/input/` | Keyboard, pointer movement, and edge-triggered abilities |
+| `src/input/` | Keyboard, directional buttons, and stationary/floating analog joysticks |
 | `src/persistence/` | Injected storage and validated profile envelopes |
 | `src/generation/` | Bounded seeded generation with named constraints |
 | `src/world/` | Collision, line of sight, and shared navigation field |
@@ -66,7 +70,7 @@ Open **Cathedral seed** on the title screen to change the map. The same seed and
 | `tests/` | Node's built-in test runner |
 | `scripts/` | Cross-platform dev server, syntax checks, and static packaging |
 
-See [architecture and extension contracts](docs/architecture.md) and [experiment notes](docs/experiment-02.md). The original small movement, camera, generic store, and session modules remain available for isolated experiments; Vesper uses the run/profile adapters.
+See [architecture and extension contracts](docs/architecture.md), [the original survival experiment](docs/experiment-02.md), and [the mobile-control experiment](docs/experiment-03.md). The original small movement, camera, generic store, and session modules remain available for isolated experiments; Vesper uses the run/profile adapters.
 
 ```sh
 npm run check

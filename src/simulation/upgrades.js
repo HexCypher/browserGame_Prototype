@@ -20,10 +20,9 @@ export function chooseBlessing(state, key) {
     if (key === 'fork') p.multishot++;
     if (key === 'halo') p.halo++;
     if (key === 'censer') p.censer++;
-    if (key === 'stride') { p.speed *= 1.1; p.dashRecovery *= .88; }
+    if (key === 'stride') p.speed *= 1.1;
     if (key === 'vigor') { p.maxHp += 25; p.hp = Math.min(p.maxHp, p.hp + 40); }
     if (key === 'magnet') { p.magnet += 65; p.hp = Math.min(p.maxHp, p.hp + 15); }
-    if (key === 'absolution') { p.novaDamage += 45; p.novaRadius += 35; p.novaRecovery *= .85; }
   }
   state.status = 'playing'; state.choices = [];
   state.events.push({ type: 'blessing', key, x: p.x, y: p.y });

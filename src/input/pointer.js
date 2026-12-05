@@ -3,12 +3,13 @@ const vectors = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 /** Pointer Events cover mouse, pen and simultaneous touches with one adapter. */
 export function createPointerPad(element) {
   const active = new Map();
+  let enabled = true;
   const buttons = [...element.querySelectorAll('[data-direction]')];
   function refresh() {
     for (const button of buttons) button.classList.toggle('pressed', [...active.values()].includes(button));
   }
   function onDown(event) {
-    if (event.button !== 0) return;
+    if (!enabled || event.button !== 0) return;
     const button = event.currentTarget;
     if (!vectors[button.dataset.direction]) return;
     event.preventDefault();
@@ -31,6 +32,7 @@ export function createPointerPad(element) {
       return { x, y };
     },
     clear,
+    setEnabled(value) { enabled = !!value; if (!enabled) clear(); },
     dispose() {
       clear();
       for (const button of buttons) {

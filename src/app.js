@@ -7,9 +7,8 @@ import { chooseBlessing } from './simulation/upgrades.js';
 import { createRenderer } from './presentation/cathedral-renderer.js';
 import { createAudio } from './presentation/audio.js';
 import { createInput } from './input/controller.js';
-import { createActions } from './input/actions.js';
 import { createStore } from './persistence/store.js';
-import { PROFILE_KEY, PROFILE_VERSION, createProfile, validateProfile, recordRun } from './persistence/profile.js';
+import { PROFILE_KEY, PROFILE_VERSION, restoreProfile, validateProfile, recordRun } from './persistence/profile.js';
 
 // Composition root: browser adapters translate between independent systems here.
 const get = id => document.getElementById(id);
@@ -18,14 +17,14 @@ let storage;
 try { storage = window.localStorage; } catch { /* Private browsing may deny storage. */ }
 const store = createStore({ storage, key: PROFILE_KEY, version: PROFILE_VERSION, validate: validateProfile });
 const saved = store.load();
-let profile = saved.value ?? createProfile();
+let profile = restoreProfile(saved.value);
 if (!saved.value) profile.reducedEffects = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const audio = createAudio();
-const input = createInput({ keyboardTarget: document, pad: get('direction-pad') });
-const actions = createActions(document, { dash: get('dash'), nova: get('nova') }, () => state?.status === 'playing');
+const input = createInput({ keyboardTarget: document, pad: get('direction-pad'), touchMode: profile.touchControls,
+  joystick: { surface: canvas, zone: get('joystick-zone'), base: get('joystick-base'), thumb: get('joystick-thumb') } });
 let world, state, renderer, frameId, previousTime = null, uiTime = 0, toastUntil = 0, lastStatus = '', recorded = false;
 const clock = createFixedStep({ fixedDelta: config.fixedDelta, maxFrameDelta: config.maxFrameDelta,
-  step: dt => { if (state.status === 'playing') stepRun(state, world, { ...input.read(), ...actions.read() }, dt, { spawnExclusion: renderer.getSpawnExclusion(state) }); } });
+  step: dt => { if (state.status === 'playing') stepRun(state, world, input.read(), dt, { spawnExclusion: renderer.getSpawnExclusion(state) }); } });
 const timeText = seconds => `${String(Math.floor(seconds / 60)).padStart(2,'0')}:${String(Math.floor(seconds % 60)).padStart(2,'0')}`;
 
 function notice(message) { get('notice').textContent = message; }
@@ -35,12 +34,17 @@ function saveProfile() {
   if (result.status !== 'saved') { notice('Local storage is unavailable. Records will last until this page closes.'); get('result-record').textContent = 'Local storage is unavailable. These records last until the page closes.'; }
   return result;
 }
-function resetInput() { input.clear(); actions.clear(); clock.reset(); previousTime = null; state.player.previousX = state.player.x; state.player.previousY = state.player.y; }
+function resetInput() { input.clear(); clock.reset(); previousTime = null; state.player.previousX = state.player.x; state.player.previousY = state.player.y; }
 function focusGame() { canvas.focus({ preventScroll: true }); }
 function updateRecords() {
   get('records').textContent = profile.runs ? `${profile.runs} VIGILS · ${profile.wins} VICTORIES · BEST ${profile.bestKills} SLAIN` : 'NO VIGILS RECORDED';
 }
 function updateSettings() {
+  input.setTouchMode(profile.touchControls);
+  get('menu-touch-controls').value = get('pause-touch-controls').value = profile.touchControls;
+  const hint = { arrows: 'Hold the arrows to move. Combine directions to move diagonally.', fixed: 'Drag the stationary pad. A longer drag moves you faster.', floating: 'Touch and drag anywhere on the playfield. Lift to stop.' }[profile.touchControls];
+  get('menu-touch-hint').textContent = get('pause-touch-hint').textContent = hint;
+  get('joystick-hint').textContent = profile.touchControls === 'floating' ? 'TOUCH & DRAG TO MOVE' : 'DRAG TO MOVE';
   renderer.setReduced(profile.reducedEffects);
   get('menu-reduced').checked = profile.reducedEffects; get('reduced-effects').checked = profile.reducedEffects;
   get('sound').textContent = get('menu-sound').textContent = profile.sound ? 'Sound on' : 'Sound off';
@@ -73,6 +77,7 @@ function syncStatus() {
   get('menu').hidden = state.status !== 'ready'; get('pause-overlay').hidden = state.status !== 'paused';
   get('upgrade-overlay').hidden = state.status !== 'upgrade'; get('result-overlay').hidden = !['dead','won'].includes(state.status);
   const playing = state.status === 'playing';
+  input.setEnabled(playing);
   get('controls').inert = !playing; get('hud').inert = !playing; canvas.inert = !playing;
   audio.setActive(playing);
   if (state.status === 'upgrade') { buildChoices(); get('blessing-choices').querySelector('button')?.focus({ preventScroll:true }); }
@@ -95,10 +100,6 @@ function updateHUD() {
   get('health-text').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`; get('health-fill').style.width = `${p.hp / p.maxHp * 100}%`;
   get('level').textContent = `LV ${p.level}`; get('xp-text').textContent = `${p.xp} / ${p.xpNext}`; get('soul-fill').style.width = `${Math.min(100,p.xp / p.xpNext * 100)}%`;
   get('timer').textContent = timeText(state.time); get('kills').textContent = `${state.kills} slain`; get('wave').textContent = `TOLL ${String(state.wave).padStart(2,'0')}`;
-  for (const [id, cooldown, ready] of [['dash',p.dashCooldown,'SPACE / SHIFT'],['nova',p.novaCooldown,'E · READY']]) {
-    get(`${id}-cooldown`).textContent = cooldown > 0 ? `${cooldown.toFixed(1)}s` : ready; get(id).classList.toggle('cooling',cooldown>0);
-    get(id).setAttribute('aria-label', `${id === 'dash' ? 'Shadowstep dash' : 'Absolution'}: ${cooldown > 0 ? `ready in ${Math.ceil(cooldown)} seconds` : 'ready'}`);
-  }
   const boss = state.enemies.find(enemy => enemy.type === 'boss' && !enemy.dead);
   get('boss-hud').hidden = !boss;
   if (boss) { get('boss-fill').style.width = `${boss.hp / boss.maxHp * 100}%`; get('boss-name').textContent = boss.hp < boss.maxHp * .5 ? 'THE BELLKEEPER · UNBOUND' : 'THE BELLKEEPER'; }
@@ -137,6 +138,7 @@ for(const id of ['restart-pause','restart-result']) get(id).addEventListener('cl
 for(const id of ['return-menu','result-menu']) get(id).addEventListener('click',()=>makeRun(profile.seed,false));
 for(const id of ['sound','menu-sound']) get(id).addEventListener('click',setSound);
 for(const id of ['reduced-effects','menu-reduced']) get(id).addEventListener('change',event=>{profile.reducedEffects=event.target.checked;updateSettings();saveProfile();});
+for(const id of ['menu-touch-controls','pause-touch-controls']) get(id).addEventListener('change',event=>{profile.touchControls=event.target.value;updateSettings();saveProfile();});
 get('fullscreen').addEventListener('click',async()=>{
   try { if(document.fullscreenElement) await document.exitFullscreen();else if(game.requestFullscreen) await game.requestFullscreen();else toast('Fullscreen is unavailable in this browser.'); }
   catch { toast('Fullscreen is unavailable in this browser.'); }
@@ -148,15 +150,16 @@ document.addEventListener('keydown',event=>{
   // Keep keyboard focus inside the visible overlay.
   if(event.code==='Tab'&&state.status!=='playing') {
     const overlay=document.querySelector('.overlay:not([hidden])');
-    const buttons=[...overlay.querySelectorAll('button,input,summary')].filter(element=>element.getClientRects().length&&!element.disabled);
+    const buttons=[...overlay.querySelectorAll('button,input,select,summary')].filter(element=>element.getClientRects().length&&!element.disabled);
     const first=buttons[0],last=buttons.at(-1);
     if(event.shiftKey&&document.activeElement===first) {event.preventDefault();last.focus();}
     else if(!event.shiftKey&&document.activeElement===last) {event.preventDefault();first.focus();}
   }
 });
-canvas.addEventListener('pointerdown',focusGame);window.addEventListener('blur',()=>{pause();input.clear();actions.clear();});
+canvas.addEventListener('pointerdown',focusGame);window.addEventListener('blur',()=>{pause();input.clear();});
+window.addEventListener('resize',()=>input.clear());
 document.addEventListener('visibilitychange',()=>{if(document.hidden) pause();});
-window.addEventListener('pagehide',()=>{saveProfile();input.clear();actions.clear();});
+window.addEventListener('pagehide',()=>{saveProfile();input.clear();});
 
 function frame(timestamp) {
   const elapsed=previousTime===null?0:Math.max(0,(timestamp-previousTime)/1000);previousTime=timestamp;
@@ -167,7 +170,7 @@ function frame(timestamp) {
     for(const event of events) {
       if(event.type==='wave') toast(`Toll ${event.wave}. The dead grow restless.`);
       if(event.type==='boss') toast('The Black Bell tolls. The Bellkeeper has awoken.');
-      if(event.type==='shrine') toast('Reliquary kindled. Health restored. Absolution renewed.');
+      if(event.type==='shrine') toast('Reliquary kindled. Health restored. Souls gathered.');
     }
   }
   syncStatus();renderer.render(state,world,state.status==='playing'?alpha:1,elapsed);
@@ -180,5 +183,5 @@ try {
   if(saved.status==='unavailable') notice('Local storage is unavailable. Records last until this page closes.');
   frameId=requestAnimationFrame(frame);
 } catch(error) {
-  notice(`Could not start: ${error.message}`);get('begin').disabled=true;input.dispose();actions.dispose();renderer?.dispose();cancelAnimationFrame(frameId);
+  notice(`Could not start: ${error.message}`);get('begin').disabled=true;input.dispose();renderer?.dispose();cancelAnimationFrame(frameId);
 }

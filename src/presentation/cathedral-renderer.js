@@ -100,7 +100,6 @@ export function createRenderer(canvas, minimap) {
     const [robe,trim]=colors[id]; c.save();c.translate(p.x,p.y);
     glow(c,0,0,72,'#d8bb7820'); ellipse(c,0,14,15,7,'#080b12b0');
     if(p.invincible>0&&!reduced) c.globalAlpha=.6+Math.sin(time*45)*.35;
-    if(p.dashTime>0) ellipse(c,-p.dashX*17,-p.dashY*17,19,19,'#b9c9de44');
     c.fillStyle='#1b1b25';c.fillRect(-8,10,5,9);c.fillRect(4,10,5,9);
     path(c,[[-17,14],[-10,-9],[0,-16],[10,-9],[17,14],[1,9]],robe,trim);
     path(c,[[-9,-9],[-7,-21],[0,-28],[8,-21],[10,-9],[0,-4]],robe,trim);
@@ -116,11 +115,11 @@ export function createRenderer(canvas, minimap) {
     handle(events) {
       for(const e of events) {
         if(e.type==='hurt') hurtFlash=.35;
-        if(['hit','kill','soul','dash','heal'].includes(e.type)&&!reduced) {
+        if(['hit','kill','soul','heal'].includes(e.type)&&!reduced) {
           const color=e.type==='soul'?'#a3d7ca':e.type==='hit'||e.type==='kill'?'#c46577':'#e7ce97';
           for(let i=0;i<(e.type==='kill'?12:5);i++) {const a=Math.random()*TAU,s=25+Math.random()*100;particles.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4+Math.random()*.3,max:.7,color});}
         }
-        if(['nova','censer','rupture','shrine','level'].includes(e.type)) rings.push({x:e.x,y:e.y,radius:e.radius||100,life:.6,max:.6,color:e.type==='rupture'?'#e57582':'#e8c68c'});
+        if(['censer','rupture','shrine','level'].includes(e.type)) rings.push({x:e.x,y:e.y,radius:e.radius||100,life:.6,max:.6,color:e.type==='rupture'?'#e57582':'#e8c68c'});
         if(e.type==='hit'&&!reduced) texts.push({x:e.x,y:e.y-20,text:String(Math.round(e.damage||0)),life:.6,color:'#e7ccb0'});
         if(e.type==='heal') texts.push({x:e.x,y:e.y-24,text:'+24',life:1,color:'#a7dbc0'});
       }

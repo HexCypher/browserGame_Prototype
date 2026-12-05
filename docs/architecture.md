@@ -7,7 +7,7 @@ flowchart LR
   Profile[Validated profile] --> Seed[Seed and covenant]
   Seed --> Generation[Generator and constraints]
   Generation --> World[Immutable world]
-  Input[Keyboard and pointer] --> Intent[Movement and ability intent]
+  Input[Keyboard, arrows or joystick] --> Intent[Movement intent]
   World --> Simulation[Fixed-step run]
   Intent --> Simulation
   Exclusion[World-space exclusion rectangle] --> Simulation
@@ -23,13 +23,13 @@ flowchart LR
 
 `createRun(world, covenant)` creates plain runtime data with status `ready`. The composition root sets `playing` when the user begins. `stepRun(state, world, intent, dt, context)` advances one tick only while playing. Status can become `upgrade`, `dead`, or `won`; the composition root also uses `paused`. Frozen states do not consume simulation time. `chooseBlessing` validates against the currently offered choices before returning to play.
 
-The simulation reads no browser APIs, wall clock, storage, or ambient random source. Movement intent is `{ x, y, dash, nova }`. The ability adapter consumes key/button edges exactly once. Movement is normalized and uses axis-separated collision substeps inherited from the foundation. Abilities and weapon timers advance with simulation time only.
+The simulation reads no browser APIs, wall clock, storage, or ambient random source. Movement intent is `{ x, y }`. Magnitudes below one preserve analog movement speed; higher magnitudes are capped. Axis-separated collision substeps are inherited from the foundation. All attacks and relics are automatic, and weapon timers advance with simulation time only. There are no active-skill inputs, cooldowns, or related upgrade definitions.
 
 `content.js` holds covenant, enemy, and blessing definitions. Combat owns weapons, damage, projectile patterns, and boss attacks. Spawning owns bounded candidate sampling and enemy construction. Run orchestration owns progression, pickups, reliquaries, navigation invalidation, and encounter timing. Explicit calls between these modules make update order visible.
 
 `state.randomSeed` is the combat PRNG state. Reproducing a run requires its seed, covenant, input stream, time steps, upgrade decisions, and spawn exclusion rectangles. World generation has its own independent PRNG. Presentation randomness does not affect simulation outcomes.
 
-Events are transient data (`shot`, `hit`, `kill`, `hurt`, `soul`, `dash`, `nova`, `level`, `shrine`, `boss`, and others). The composition root drains the array after simulation ticks and passes it to presentation/audio. Effects cannot change combat. Live enemy count is limited to 145 plus a boss; projectiles to 650; pickups to 1,400; ordinary tick events to 160. Presentation separately caps particles, rings, and labels.
+Events are transient data (`shot`, `hit`, `kill`, `hurt`, `soul`, `level`, `shrine`, `boss`, and others). The composition root drains the array after simulation ticks and passes it to presentation/audio. Effects cannot change combat. Live enemy count is limited to 145 plus a boss; projectiles to 650; pickups to 1,400; ordinary tick events to 160. Presentation separately caps particles, rings, and labels.
 
 ## Camera and spawning
 
@@ -47,7 +47,9 @@ Auto-fire chooses the nearest living enemy within range and line of sight. Proje
 
 ## Input, UI, and audio
 
-Movement input combines keyboard and captured pointers; multiple touches allow diagonals. Pointer cancellation and lost capture release movement. Keyboard input ignores editable fields and modifier shortcuts. Ability input ignores repeats and is inactive in menus, so focused buttons keep their native Space behavior. Adapters expose `read`, `clear`, and `dispose`.
+Movement input combines the keyboard with exactly one selected touch source. Arrows support simultaneous touches for diagonals. The joystick adapter supports a fixed base and a floating base anchored at the initial playfield touch. `joystickVector` applies a radial dead zone and remaps the remaining displacement to analog speed capped at one. DOM elements and pointer events are adapters around that pure calculation.
+
+One captured pointer owns the stick; unrelated fingers cannot move or release it. Release, pointer cancellation, lost capture, disable, mode change, and disposal clear both the intent and visual displacement. The composition root also clears input on resize/orientation changes and pause. Floating gestures begin on the playfield canvas, so HUD and menu controls never start a stick. Pointer capture keeps tracking outside the initial control area. Keyboard input ignores editable fields and modifier shortcuts, and stays available in every touch mode. Adapters expose `read`, `clear`, and `dispose`; the controller additionally owns `setTouchMode` and `setEnabled`.
 
 The composition root owns DOM controls, focus, status overlays, record finalization, and the animation loop. Losing window focus or hiding the document pauses active play. Overlays make the gameplay controls inert, place focus on a useful action, and keep Tab navigation within the visible panel. The HUD is throttled rather than rebuilt every frame.
 
@@ -57,7 +59,7 @@ The composition root owns DOM controls, focus, status overlays, record finalizat
 
 `createStore` takes a storage adapter, key, schema version, and validator. It never resolves browser globals and reports unavailable, incompatible, invalid, empty, loaded, or saved results without throwing storage failures into gameplay.
 
-Profile v1 uses the separate `vesper.profile` key. It stores seed, covenant, preferences, and completed-run records. `app.js` guards record finalization so a death or victory is saved once; abandoned runs are not counted. The game deliberately starts at its title screen on reload. The previous session schema and save key remain intact for the movement foundation, but Vesper does not consume them. Future incompatible profile schemas need explicit migrations or a clean fallback.
+Profile v1 uses the separate `vesper.profile` key. It stores seed, covenant, preferences, and completed-run records. The additive `touchControls` field accepts `arrows`, `fixed`, or `floating`. Older v1 profiles without it remain valid; `restoreProfile` merges them with the fixed-stick default while retaining records and settings. `app.js` guards record finalization so a death or victory is saved once; abandoned runs are not counted. The game deliberately starts at its title screen on reload. The previous session schema and save key remain intact for the movement foundation, but Vesper does not consume them. Future incompatible profile schemas need explicit migrations or a clean fallback.
 
 ## Constraint-driven generation
 

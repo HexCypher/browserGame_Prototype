@@ -1,5 +1,7 @@
 # Experiment 02 — The Black Bell
 
+Historical notes for release 0.2.0. [Experiment 03](experiment-03.md) replaces the active combat skills with movement-only play and adds selectable mobile controls.
+
 This experiment asks whether the centered-camera movement foundation can support a readable gothic survival run with automatic combat, meaningful movement, short upgrade decisions, and an ending.
 
 ## Implemented
