@@ -1,9 +1,9 @@
 {
-  "name": "private-game",
-  "version": "0.1.0",
+  "name": "vesper-black-bell",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "A dependency-free browser game foundation for small experiments.",
+  "description": "Vesper: The Black Bell — a modular, dependency-free gothic survival bullet hell.",
   "engines": { "node": ">=22" },
   "scripts": {
     "dev": "node scripts/serve.mjs",

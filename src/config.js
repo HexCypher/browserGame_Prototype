@@ -2,15 +2,15 @@
 export const config = Object.freeze({
   fixedDelta: 1 / 60,
   maxFrameDelta: 0.1,
-  player: Object.freeze({ speed: 180, radius: 10 }),
+  player: Object.freeze({ speed: 220, radius: 12 }),
   world: Object.freeze({
-    columns: 48,
-    rows: 40,
-    tileSize: 40,
-    obstacleCount: 170,
-    safeRadius: 3,
-    minWalkableRatio: 0.75,
+    columns: 64,
+    rows: 64,
+    tileSize: 48,
+    obstacleCount: 190,
+    safeRadius: 5,
+    minWalkableRatio: 0.8,
     maxAttempts: 4000,
   }),
-  defaultSeed: 'first-light',
+  defaultSeed: 'the-black-bell',
 });

@@ -1,78 +1,85 @@
-# Private Game
+# VESPER · The Black Bell
 
-A small, modular browser game foundation using HTML, CSS, and native JavaScript modules. No runtime packages, framework, game engine, bundler, or installation step. Node is used only for local development, tests, and static packaging.
+A dark high fantasy survival bullet hell, built with HTML, CSS, and native JavaScript modules. The second experiment turns the movement foundation into a complete short run through a ruined cathedral. No packages, engine, asset downloads, bundler, or installation step. All art is drawn with Canvas and CSS; optional audio is synthesized locally.
 
-The current experiment is deliberately small: move a marker around one seeded map, collide with solid tiles, regenerate by seed, and resume your local position. The camera follows the marker at the center of the canvas. Combat, monsters, inventory, upgrades, audio, and progression are left for later experiments.
+**[Play in your browser](https://hexcypher.github.io/browserGame_Prototype/)**
 
-## Run
+## The vigil
 
-Use Node 22 or newer (CI uses Node 24). These commands work on Windows, macOS, and Linux:
+Choose a covenant, gather lost souls, and survive until the Black Bell awakens at **02:30**. Defeat the Bellkeeper to win. Your weapon fires automatically at nearby visible enemies. You stay at the center of the screen while the world moves around you; enemies spawn beyond the current view, including on phones and near map edges.
+
+| Covenant | Starting advantage |
+| --- | --- |
+| The Penitent | Higher vitality and stronger single bolts |
+| The Oracle | Twin bolts and wider soul gathering, with less vitality |
+| The Exile | Faster movement and a circling thorn relic |
+
+Souls attract when you approach them. Ascending pauses the world and offers three blessings. Nine blessing types develop bolts, multishot, orbiting thorns, periodic holy pulses, movement, vitality, soul gathering, and Absolution. Four gold reliquaries, marked on the minimap, each restore health, grant souls, and refill Absolution once per run.
+
+Ghouls pursue, wraiths drift through ruins, acolytes fire fans, and gargoyles telegraph a charge. The Bellkeeper releases rotating rings, aimed volleys, and delayed ground attacks, becoming more dangerous below half health. Bright rose projectiles are hostile; pale gold projectiles are yours. Pillars block movement and projectiles; flying enemies can cross them.
+
+## Controls
+
+| Action | Desktop | Touch |
+| --- | --- | --- |
+| Move | WASD or arrow keys | Hold directional buttons; combine for diagonals |
+| Shadowstep | Space or Shift | Tap Shadowstep |
+| Absolution | E | Tap Absolution |
+| Choose blessing | 1 / 2 / 3, or click | Tap a card |
+| Pause / resume | Escape or P | Pause and Return buttons |
+
+Shadowstep briefly prevents damage and moves in your last movement direction. Absolution damages nearby enemies, clears nearby hostile projectiles, and briefly prevents damage. Both have cooldowns shown in the HUD. Weapons need no aiming or fire button.
+
+Leaving the window or switching tabs pauses the run. Resume explicitly. Sound defaults off; use the sound toggle for the ambient drone and combat cues. Reduced effects removes damage flashes, hit particles, floating damage numbers, and drifting dust; the system motion preference supplies its initial default. These options are also available before starting.
+
+## Run locally
+
+Use Node 22 or newer; CI uses Node 24. Commands work on Windows, macOS, and Linux:
 
 ```sh
 npm run dev
 ```
 
-Open `http://127.0.0.1:4173`. On PowerShell installations that restrict script execution, use `npm.cmd run dev`. No `npm install` is needed. Native modules must be served over HTTP; opening `index.html` through `file://` is not supported.
+Open `http://127.0.0.1:4173/`. On PowerShell installations that restrict script execution, use `npm.cmd run dev`. No `npm install` is needed. Serve modules over HTTP; opening `index.html` with `file://` is unsupported.
 
-- **Move:** WASD, arrow keys, or hold the on-screen directional buttons. Multiple touches support diagonal movement.
-- **Pause:** Escape or the Pause button. Switching tabs or leaving the window pauses automatically; resume explicitly.
-- **Generate:** enter a seed. The same seed and generator version reproduce the same map. Generating resets position to spawn.
-- **Persistence:** seed and position save every five active seconds, on pause, and when leaving the page. Browser storage failure leaves the current session playable.
+For a phone on your local network, run `npm run dev -- --host 0.0.0.0` and visit `http://<your-computer-LAN-address>:4173/`. The normal command binds only to loopback. Modern desktop and mobile browsers need ES modules, Canvas 2D, Pointer Events, and ResizeObserver. Audio and fullscreen degrade gracefully when unsupported. Responsive layouts are checked at desktop, phone portrait, and phone landscape sizes; this is not a claim of exhaustive physical-device testing.
 
-For a phone on your local network:
+## Records and seeds
 
-```sh
-npm run dev -- --host 0.0.0.0
-```
+The cathedral seed, covenant, sound/effect preferences, completed vigils, victories, longest survival, and highest kill count are saved on this device using a validated versioned profile. Records update only after death or victory; restarting or abandoning a run does not count as completing it. Active runs are **not** restored after reload. Storage failure leaves play available for the current page session. The previous movement experiment's save key is left untouched.
 
-Open `http://<your-computer-LAN-address>:4173` on that device. The normal dev command binds to loopback only. Touch controls use Pointer Events; layout uses the dynamic viewport and safe-area insets. The baseline is modern Chrome, Edge, Firefox, and Safari with ES modules, Canvas 2D, Pointer Events, and ResizeObserver. No native mobile or game-engine dependency is required.
+Open **Cathedral seed** on the title screen to change the map. The same seed and generation configuration reproduce the same map. Combat is also deterministic given the same seed, covenant, fixed ticks, input, upgrade decisions, and world-space spawn exclusion rectangles; changing viewport size changes spawn opportunities.
 
-## Project layout
+## Development
 
 | Location | Responsibility |
 | --- | --- |
-| `src/app.js` | Composition, lifecycle, DOM controls, orchestration |
-| `src/config.js` | Small, explicit experiment parameters |
-| `src/simulation/` | Browser-independent state and fixed-step movement |
-| `src/presentation/` | Read-only canvas rendering, camera and coordinate conversion |
-| `src/input/` | Keyboard and pointer adapters producing normalized movement intent |
-| `src/persistence/` | Injected storage, versioned envelopes, session validation |
-| `src/generation/` | Seeded PRNG, bounded generation, composable named constraints |
-| `src/world/` | Shared map queries and collision geometry |
-| `src/core/` | Fixed-step timing, independent of rendering and simulation |
-| `styles/` | Responsive HTML interface |
-| `tests/` | Node's built-in test runner; no testing packages |
-| `scripts/` | Cross-platform local server, syntax checks, static build |
+| `src/app.js` | Composition, lifecycle, overlays, UI, and saving records |
+| `src/config.js` | Map and timing configuration |
+| `src/simulation/` | Run state, combat, spawning, blessings, content, deterministic random state |
+| `src/presentation/` | Canvas art, effects, minimap, camera, and synthesized audio |
+| `src/input/` | Keyboard, pointer movement, and edge-triggered abilities |
+| `src/persistence/` | Injected storage and validated profile envelopes |
+| `src/generation/` | Bounded seeded generation with named constraints |
+| `src/world/` | Collision, line of sight, and shared navigation field |
+| `src/core/` | Fixed-step timing |
+| `tests/` | Node's built-in test runner |
+| `scripts/` | Cross-platform dev server, syntax checks, and static packaging |
 
-See [architecture and extension contracts](docs/architecture.md) for the data flow and where to add an experiment.
-
-## Checks and static output
+See [architecture and extension contracts](docs/architecture.md) and [experiment notes](docs/experiment-02.md). The original small movement, camera, generic store, and session modules remain available for isolated experiments; Vesper uses the run/profile adapters.
 
 ```sh
-npm test
 npm run check
 npm run build
 npm run preview
 ```
 
-`check` parses JavaScript and runs the tests. Tests exercise deterministic generation, constraints and failure budgets, collision and simulation timing, camera transforms, input cleanup, storage failures, module boundaries, and serving the built site beneath a GitHub Pages-style subpath.
+`check` parses every JavaScript module and runs the headless tests. The suite covers generation, collision, input cleanup, camera centering, offscreen spawning, combat, navigation, deterministic replay, choices, death/victory, persistence, and a three-minute stress run. It also builds the site and fetches every imported module through a nested Pages-style URL. The stress test uses extra health to reach later systems; it is a stability check, not a difficulty assessment.
 
-`build` copies only the browser entry point, `src/`, and `styles/` into `dist/`, plus `.nojekyll`. It performs no transpilation or minification. `dist/` is generated and ignored by Git. All asset/import URLs are relative, so the output works at both `/` and `/repository-name/`. Refresh the browser after editing source; the small dev server deliberately has no live-reload dependency.
+`build` copies only `index.html`, `src/`, and `styles/` into ignored `dist/`, with `.nojekyll`. There is no transpilation or minification. All imports and assets use relative paths. The dev server has no hot reload; refresh after editing.
 
-## GitHub Pages
+## Deployment
 
-[The workflow](.github/workflows/pages.yml) checks every push and pull request on Linux, Windows, and macOS. A successful push to the repository's **default branch** then builds and deploys `dist/`. Manual dispatch deploys only when run on that default branch. Feature branches and PRs never deploy. There are no personal access tokens or repository secrets to configure.
+[Check and deploy](.github/workflows/pages.yml) runs tests on Windows, macOS, and Linux for pushes and pull requests. A successful push to the default branch (`main`) builds and publishes GitHub Pages. Feature branches and PRs run checks without publishing. Manual dispatch deploys only from the default branch. No personal access tokens or repository secrets are required.
 
-Repository: [HexCypher/browserGame_Prototype](https://github.com/HexCypher/browserGame_Prototype). The default branch is `main`.
-
-```sh
-git clone https://github.com/HexCypher/browserGame_Prototype.git
-cd browserGame_Prototype
-npm run dev
-```
-
-GitHub Pages uses **GitHub Actions** as its publishing source. Every successful push to `main` runs the checks, builds the static site, and deploys it. You can also run **Check and deploy** manually from Actions on `main`. The `github-pages` environment reports the deployed URL.
-
-For another repository, enable **Settings → Pages → Build and deployment → GitHub Actions** before deploying. Keep the environment's deployment branch rule restricted to the default branch. GitHub Pages eligibility depends on repository visibility and account plan; a private repository does not itself establish a private website.
-
-The workflow follows GitHub's [custom Pages workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages), with publishing permissions scoped to the deploy job.
+Repository: [HexCypher/browserGame_Prototype](https://github.com/HexCypher/browserGame_Prototype). Pages publishing is configured to use GitHub Actions. For another repository, select **Settings → Pages → Build and deployment → GitHub Actions** and restrict its deployment environment to the default branch.

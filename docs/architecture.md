@@ -1,78 +1,81 @@
 # Architecture
 
-The application is an explicit composition of small modules. There is no global service locator, event bus, ECS, plugin loader, or framework. Add those only when an actual experiment needs them.
+The application composes small, independent modules. There is no framework, global service locator, networking, ECS, or plugin loader. `app.js` is the only composition root allowed to wire systems together; architecture tests enforce lower-level import boundaries.
 
 ```mermaid
 flowchart LR
-  Seed[Seed + configuration] --> Generation[Generator + constraints]
+  Profile[Validated profile] --> Seed[Seed and covenant]
+  Seed --> Generation[Generator and constraints]
   Generation --> World[Immutable world]
-  Input[Keyboard / pointer] --> Intent[Movement intent]
-  Intent --> Simulation[Fixed-step simulation]
-  World --> Simulation
-  Simulation --> State[Runtime state]
-  State --> Presentation[Canvas + camera]
-  World --> Presentation
-  State --> Snapshot[Session snapshot]
-  Snapshot --> Persistence[Versioned storage adapter]
-  Persistence --> Restore[Validated seed + position]
-  Restore --> Seed
+  Input[Keyboard and pointer] --> Intent[Movement and ability intent]
+  World --> Simulation[Fixed-step run]
+  Intent --> Simulation
+  Exclusion[World-space exclusion rectangle] --> Simulation
+  Simulation --> State[State and transient events]
+  State --> Presentation[Canvas, camera, effects and audio]
+  Presentation --> Exclusion
+  State --> Results[Completed-run summary]
+  Results --> Store[Injected versioned store]
+  Store --> Profile
 ```
 
-`app.js` wires the flow, restores a session, owns pause/focus behavior, and decides when to save. Lower-level systems cannot import the composition root. The tests enforce module boundaries.
+## Simulation
 
-## Contracts
+`createRun(world, covenant)` creates plain runtime data with status `ready`. The composition root sets `playing` when the user begins. `stepRun(state, world, intent, dt, context)` advances one tick only while playing. Status can become `upgrade`, `dead`, or `won`; the composition root also uses `paused`. Frozen states do not consume simulation time. `chooseBlessing` validates against the currently offered choices before returning to play.
 
-### Simulation
+The simulation reads no browser APIs, wall clock, storage, or ambient random source. Movement intent is `{ x, y, dash, nova }`. The ability adapter consumes key/button edges exactly once. Movement is normalized and uses axis-separated collision substeps inherited from the foundation. Abilities and weapon timers advance with simulation time only.
 
-`createState(world, playerConfig, position?)` creates mutable runtime state. `stepSimulation(state, world, intent, dt)` advances exactly one tick. It reads no time, viewport, DOM, storage, or random source. Replay is the same initial world/state plus the same sequence of intents and time steps.
+`content.js` holds covenant, enemy, and blessing definitions. Combat owns weapons, damage, projectile patterns, and boss attacks. Spawning owns bounded candidate sampling and enemy construction. Run orchestration owns progression, pickups, reliquaries, navigation invalidation, and encounter timing. Explicit calls between these modules make update order visible.
 
-Movement intent is `{ x, y }`, with each input adapter reducing physical controls to that data. Magnitude is capped at one so diagonal movement is not faster. Solid tiles and map bounds use circle-vs-tile collision. Axis-separated substeps prevent tunneling and allow wall sliding. A future system can run immediately after movement in `stepSimulation`; keep rendering and side effects outside it.
+`state.randomSeed` is the combat PRNG state. Reproducing a run requires its seed, covenant, input stream, time steps, upgrade decisions, and spawn exclusion rectangles. World generation has its own independent PRNG. Presentation randomness does not affect simulation outcomes.
 
-### Time and presentation
+Events are transient data (`shot`, `hit`, `kill`, `hurt`, `soul`, `dash`, `nova`, `level`, `shrine`, `boss`, and others). The composition root drains the array after simulation ticks and passes it to presentation/audio. Effects cannot change combat. Live enemy count is limited to 145 plus a boss; projectiles to 650; pickups to 1,400; ordinary tick events to 160. Presentation separately caps particles, rings, and labels.
 
-`createFixedStep` accumulates elapsed seconds and invokes the simulation at 60 Hz. Catch-up is capped at 100 ms per frame; excess wall time is intentionally discarded. Pause resets accumulated time. `requestAnimationFrame` belongs to the composition root.
+## Camera and spawning
 
-Presentation interpolates previous/current player positions using the remaining accumulator fraction. It uses the same interpolated position for the camera and marker, keeping the marker exactly centered. Camera offsets never enter world state, including at map boundaries. Rendering only visits visible tiles and caps the canvas backing scale at 2× device pixel ratio.
+`createFixedStep` accumulates elapsed seconds at 60 Hz. Catch-up is capped at 100 ms per animation frame, deliberately discarding excess wall time. Status changes reset accumulated time and input, preventing movement held before a menu from leaking back into play.
 
-### Input and lifecycle
+The renderer uses the same interpolated position for the player and camera, keeping the player centered even at map boundaries. It draws visible tiles and actors, limits backing resolution to 2× DPR, and owns resize handling. It calculates a world-space rectangle enclosing the visible area. `app.js` passes that rectangle as `context.spawnExclusion`; simulation never imports screen or camera APIs. Zoom limits prevent unusually wide screens from revealing the whole map and eliminating spawn space.
 
-Keyboard input ignores editable fields and modifier shortcuts. Pointer input uses pointer capture, supports simultaneous directions, and clears on pointer cancellation or lost capture. Focus/visibility loss clears all intent and pauses; resume is explicit. Adapters expose `read`, `clear`, and `dispose`. Future gamepad input should implement the same methods and join the input controller's sources.
+Enemies sample outside one side of that rectangle with additional clearance. Candidates outside the world or intersecting terrain are rejected, never clamped back into view. Sampling ends after 80 attempts; an impossible spawn is skipped and tried again later. The boss can cross terrain and uses a smaller placement clearance than its combat radius. On the next tick a changed viewport supplies a new exclusion rectangle.
 
-### Persistence
+## Navigation and projectiles
 
-The generic store receives a storage adapter, key, version, and validation function. It accepts the synchronous `getItem` / `setItem` interface rather than referring to `localStorage` directly. Its results distinguish empty, invalid, incompatible, unavailable, loaded, and saved states.
+The shared world layer provides circle/tile collision, sampled line of sight, and a cardinal breadth-first distance field. The field rebuilds when the player changes tile. Grounded enemies travel directly when they have clearance, otherwise follow descending distances through the map. Wraiths and the boss fly through pillars. Soft pairwise separation is bounded by the enemy cap.
 
-Session schema v1 stores seed, generator version, and finite world coordinates. Browser APIs are resolved only in `app.js`. Restoration revalidates geometry before accepting position; an invalid position uses spawn. Changing the generator version keeps the seed but drops the old position. Unsupported session schema versions start a fresh session. Add an explicit migration when a real older schema needs preservation; do not silently reinterpret it.
+Auto-fire chooses the nearest living enemy within range and line of sight. Projectiles stop on solid tiles. Acolytes emit aimed fans; gargoyles lock a direction before charging. The boss combines rings, fans, and timed ground circles; circles deal damage only after the warning delay. Damage immunity prevents a stack of overlapping enemies from consuming all health in one tick. Killing the boss switches to victory and clears hostile hazards.
 
-### Constraint-driven generation
+## Input, UI, and audio
 
-`generateWorld(seed, worldConfig, extensions?)` produces `{ world, diagnostics }` or throws `GenerationError`. There is no camera, renderer, input, or storage dependency. Each call owns its PRNG. The output map, tile array, and spawn are frozen.
+Movement input combines keyboard and captured pointers; multiple touches allow diagonals. Pointer cancellation and lost capture release movement. Keyboard input ignores editable fields and modifier shortcuts. Ability input ignores repeats and is inactive in menus, so focused buttons keep their native Space behavior. Adapters expose `read`, `clear`, and `dispose`.
 
-The current algorithm places single solid tiles with deterministic rejection sampling. Mandatory rules keep a clear spawn zone, enforce a minimum walkable ratio, and keep every floor tile reachable by cardinal movement. Border tiles remain solid. Attempt budgets are finite and constraints are never weakened to force success.
+The composition root owns DOM controls, focus, status overlays, record finalization, and the animation loop. Losing window focus or hiding the document pauses active play. Overlays make the gameplay controls inert, place focus on a useful action, and keep Tab navigation within the visible panel. The HUD is throttled rather than rebuilt every frame.
 
-Extensions supply named, read-only predicates:
+`cathedral-renderer.js` owns procedural art and visual effects. `audio.js` creates a small Web Audio graph only after a user gesture enables sound. Oscillators synthesize the drone, bell, and effects. Audio failure/unsupported APIs do not belong to simulation. The original `canvas-renderer.js` remains a minimal movement-study renderer.
+
+## Persistence
+
+`createStore` takes a storage adapter, key, schema version, and validator. It never resolves browser globals and reports unavailable, incompatible, invalid, empty, loaded, or saved results without throwing storage failures into gameplay.
+
+Profile v1 uses the separate `vesper.profile` key. It stores seed, covenant, preferences, and completed-run records. `app.js` guards record finalization so a death or victory is saved once; abandoned runs are not counted. The game deliberately starts at its title screen on reload. The previous session schema and save key remain intact for the movement foundation, but Vesper does not consume them. Future incompatible profile schemas need explicit migrations or a clean fallback.
+
+## Constraint-driven generation
+
+`generateWorld(seed, configuration, extensions)` returns `{ world, diagnostics }` or a bounded `GenerationError`. Mandatory rules protect spawn clearance, minimum walkable area, and cardinal connectivity. Solid borders remain intact. Constraints are not weakened to force success. Output map, tile array, and spawn are frozen.
+
+`generateCathedral` adds the named `processional-aisles` placement rule, preserving a central cross of open floor. It adds four immutable reliquary sites on those aisles. Per-run `used` flags are copied into simulation state; generation data never changes during combat.
+
+Extensions add pure named predicates:
 
 ```js
 const extensions = {
-  placement: [{
-    name: 'keep-center-row-open',
-    test: (world, candidate) => candidate.row !== world.spawn.row,
-  }],
-  world: [], // Run after tentative placement; false rolls that candidate back.
+  placement: [{ name: 'open-center-row', test: (world, cell) => cell.row !== world.spawn.row }],
+  world: [],
 };
-const result = generateWorld('experiment-02', config.world, extensions);
 ```
 
-World predicates must accept the initial empty interior and every intermediate accepted map. Final-only constraints (such as a minimum feature count) belong in a later validation phase if an experiment introduces them. Rules must be pure and deterministic. `diagnostics` counts attempts, accepted placements, and rejection reasons, making failed seeds reproducible. Keep failed configuration/seed pairs in tests when changing an algorithm. Increment `GENERATOR_VERSION` when an algorithm change alters the seed-to-map mapping.
+World predicates must accept the empty interior and intermediate accepted maps. A failed tentative placement is rolled back. Diagnostics count rejected constraints and attempts. Cardinal connectivity ensures tile-center routes for grounded actors with radius less than half a tile. Larger actors or different terrain will require corresponding traversal constraints. Increment the core generator version if its algorithm changes the seed mapping; cathedral configuration and extension rules are also part of reproducibility.
 
-Connectivity here means cardinal reachability of floor tiles. The player radius is required to be less than half a tile, so that topology also gives physically passable tile-center routes for the current collision model. More complex terrain or differently sized entities will need corresponding traversal constraints.
+## Next experiments
 
-## Incremental experiments
-
-1. Write down one behavior and one observable acceptance check.
-2. Change its owning system and explicit configuration. Keep DOM and side effects at the edges.
-3. Add a headless test when the behavior is deterministic; manually check browser controls and layout when they change.
-4. Try known and new seeds, narrow/landscape viewports, and interrupted input.
-5. Commit the experiment independently. PR checks run without publishing; only the default branch deploys.
-
-Workers, asset pipelines, audio, networking, and combat are intentionally absent. Move expensive generation to a Worker only if measured map sizes warrant it; the data-only interface already permits that change.
+Add balance parameters and content through explicit definitions, then extend the owning system. Useful next steps include enemy formation constraints, more authored room structures, and richer weapon interactions. Add headless acceptance tests for deterministic behavior and browser checks for control/layout changes. Keep speculative networking, inventory frameworks, and asset pipelines out until an experiment needs them.
