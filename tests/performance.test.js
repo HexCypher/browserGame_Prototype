@@ -61,6 +61,10 @@ test('quality adapts only after sustained load, recovers slowly and ignores paus
   assert.equal(quality.pixelRatioCap,1);
   for(let i=0;i<1300;i++)quality.observe(1/60,true);
   assert.equal(quality.pixelRatioCap,1.5);
+  const slideshow=createQuality();
+  slideshow.observe(2,true);assert.equal(slideshow.pixelRatioCap,1.5,'one isolated stall does not lower quality');
+  for(let i=0;i<35;i++)slideshow.observe(.2,true);
+  assert.equal(slideshow.pixelRatioCap,1,'sustained five-FPS frames still lower resolution');
 });
 
 test('terrain cache reuses chunks, evicts old chunks, and invalidates for a new world', () => {
