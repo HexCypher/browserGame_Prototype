@@ -4,7 +4,7 @@ import { characters } from './content.js';
 import { seedNumber, random } from './random.js';
 import { spawnEnemy } from './spawning.js';
 import { offerBlessings } from './upgrades.js';
-import { distance, event, updateEnemies, updateWeapons, updateProjectiles } from './combat.js';
+import { distance, distanceSquared, event, updateEnemies, updateWeapons, updateProjectiles } from './combat.js';
 import { buildFlowField } from '../world/navigation.js';
 import { canOccupy } from '../world/grid.js';
 
@@ -57,17 +57,19 @@ export function stepRun(state, world, intent, dt, context = {}) {
   }
   updateWeapons(state, world, dt);
   if (state.status !== 'playing') return;
-  updateEnemies(state, world, dt);
+  const enemyIndex = updateEnemies(state, world, dt);
   if (state.status !== 'playing') return;
-  updateProjectiles(state, world, dt);
+  updateProjectiles(state, world, dt, enemyIndex);
   if (state.status !== 'playing') return;
   for (const pickup of state.pickups) {
-    const d = distance(pickup, p);
-    if (d < p.magnet && d > 1) {
+    const square = distanceSquared(pickup, p);
+    if (square >= Math.max(p.magnet, 23) ** 2) continue;
+    if (square < p.magnet ** 2 && square > 1) {
+      const d = Math.sqrt(square);
       const step = Math.min(d, (260 + 450 * (1 - d / p.magnet)) * dt);
       pickup.x += (p.x - pickup.x) / d * step; pickup.y += (p.y - pickup.y) / d * step;
     }
-    if (distance(pickup, p) < 23) {
+    if (distanceSquared(pickup, p) < 23 ** 2) {
       pickup.taken = true;
       if (pickup.type === 'health') { p.hp = Math.min(p.maxHp, p.hp + 24); event(state, 'heal', p.x, p.y); }
       else { p.xp += pickup.value; state.souls += pickup.value; event(state, 'soul', pickup.x, pickup.y); }

@@ -26,7 +26,7 @@ Ghouls pursue, wraiths drift through ruins, acolytes fire fans, and gargoyles te
 | Choose blessing | 1 / 2 / 3, or click | Tap a card |
 | Pause / resume | Escape or P | Pause and Return buttons |
 
-Choose **Touch movement** on the title or pause screen. The preference is saved on this device. Stationary joystick is the default, including for existing profiles without a saved preference.
+Choose **Touch movement** on the title or pause screen. The preference is saved on this device. Floating joystick is the default for new profiles and older profiles without a movement setting. A previously saved choice is retained; select Floating joystick once to switch it.
 
 - **On-screen arrows:** hold directional buttons; multiple touches combine for diagonals.
 - **Stationary joystick:** drag the fixed pad at the lower left. Small drags move slowly; larger drags reach normal movement speed.
@@ -61,7 +61,7 @@ Open **Cathedral seed** on the title screen to change the map. The same seed and
 | `src/app.js` | Composition, lifecycle, overlays, UI, and saving records |
 | `src/config.js` | Map and timing configuration |
 | `src/simulation/` | Run state, combat, spawning, blessings, content, deterministic random state |
-| `src/presentation/` | Canvas art, effects, minimap, camera, and synthesized audio |
+| `src/presentation/` | Cached Canvas art, adaptive resolution, effects, minimap, camera, and synthesized audio |
 | `src/input/` | Keyboard, directional buttons, and stationary/floating analog joysticks |
 | `src/persistence/` | Injected storage and validated profile envelopes |
 | `src/generation/` | Bounded seeded generation with named constraints |
@@ -81,6 +81,12 @@ npm run preview
 `check` parses every JavaScript module and runs the headless tests. The suite covers generation, collision, input cleanup, camera centering, offscreen spawning, combat, navigation, deterministic replay, choices, death/victory, persistence, and a three-minute stress run. It also builds the site and fetches every imported module through a nested Pages-style URL. The stress test uses extra health to reach later systems; it is a stability check, not a difficulty assessment.
 
 `build` copies only `index.html`, `src/`, and `styles/` into ignored `dist/`, with `.nojekyll`. There is no transpilation or minification. All imports and assets use relative paths. The dev server has no hot reload; refresh after editing.
+
+## Performance
+
+Terrain, ordinary enemy art, glows and the minimap background are cached. Nearby-enemy queries replace all-enemy collision scans; offscreen effects are culled. Drawing is limited to 60 frames per second and canvas resolution adapts under sustained load, without changing simulation speed, enemy counts, damage, or attack warnings. Reduced effects remains available for a lighter presentation.
+
+`npm run benchmark` measures a repeatable dense simulation scene (145 enemies, 600 starting projectiles, 1,200 pickups). It reports median and p95 tick time after warm-up; it does not measure GPU cost or physical-phone FPS. To compare another checkout with the same fixture, run `node scripts/benchmark.mjs /path/to/other/checkout`. See [performance experiment and validation](docs/experiment-04.md).
 
 ## Deployment
 

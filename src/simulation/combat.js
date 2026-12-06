@@ -1,9 +1,11 @@
 import { canOccupy } from '../world/grid.js';
 import { lineClear, pursue } from '../world/navigation.js';
 import { random } from './random.js';
+import { SpatialIndex } from '../world/spatial-index.js';
 
 const TAU = Math.PI * 2;
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const distanceSquared = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 export function event(state, type, x, y, extra = {}) { state.events.push({ type, x, y, ...extra }); }
 
 export function hurtPlayer(state, amount) {
@@ -86,7 +88,7 @@ export function updateEnemies(state, world, dt) {
       const stand = (enemy.type === 'acolyte' && d < 380 && sight) || (enemy.type === 'boss' && d < 330);
       if (!stand) {
         if (floating) { enemy.x += Math.cos(angle) * enemy.speed * dt; enemy.y += Math.sin(angle) * enemy.speed * dt; }
-        else pursue(world, state.flow, enemy, p, dt);
+        else pursue(world, state.flow, enemy, p, dt, enemy.speed, sight);
       }
     }
     if (enemy.type === 'gargoyle' && enemy.attackClock <= 0 && d < 440 && sight && enemy.chargeTime <= 0) {
@@ -113,27 +115,40 @@ export function updateEnemies(state, world, dt) {
     }
     if (distance(enemy, p) < p.radius + enemy.radius) hurtPlayer(state, enemy.damage);
   }
-  // Soft separation has a bounded cost at the 145-enemy cap.
-  for (let i = 0; i < state.enemies.length; i++) for (let j = i + 1; j < state.enemies.length; j++) {
-    const a = state.enemies[i], b = state.enemies[j], d = distance(a, b), minimum = a.radius + b.radius - 6;
-    if (a.dead || b.dead || d < .01 || d >= minimum) continue;
-    const amount = Math.min(1.5, (minimum - d) * .3), dx = (b.x - a.x) / d * amount, dy = (b.y - a.y) / d * amount;
-    if (canOccupy(world, a.x - dx, a.y - dy, Math.min(a.radius, 20))) { a.x -= dx; a.y -= dy; }
-    if (canOccupy(world, b.x + dx, b.y + dy, Math.min(b.radius, 20))) { b.x += dx; b.y += dy; }
+  const index = new SpatialIndex(state.enemies), nearby = [];
+  // Soft separation only visits nearby cells. Any new overlap resolves next tick.
+  for (let i = 0; i < state.enemies.length; i++) {
+    const a = state.enemies[i];
+    if (a.dead) continue;
+    index.query(a.x, a.y, a.radius + index.maxRadius, nearby).sort((a, b) => a - b);
+    for (const j of nearby) {
+      if (j <= i) continue;
+      const b = state.enemies[j], square = distanceSquared(a, b), minimum = a.radius + b.radius - 6;
+      if (b.dead || square < .0001 || square >= minimum * minimum) continue;
+      const d = Math.sqrt(square), amount = Math.min(1.5, (minimum - d) * .3);
+      const dx = (b.x - a.x) / d * amount, dy = (b.y - a.y) / d * amount;
+      if (canOccupy(world, a.x - dx, a.y - dy, Math.min(a.radius, 20))) { a.x -= dx; a.y -= dy; index.update(i); }
+      if (canOccupy(world, b.x + dx, b.y + dy, Math.min(b.radius, 20))) { b.x += dx; b.y += dy; index.update(j); }
+    }
   }
+  return index;
 }
 
-export function updateProjectiles(state, world, dt) {
-  const p = state.player;
+export function updateProjectiles(state, world, dt, index = new SpatialIndex(state.enemies)) {
+  const p = state.player, nearby = [];
   for (const shot of state.bullets) {
     shot.x += shot.vx * dt; shot.y += shot.vy * dt; shot.life -= dt;
     if (!canOccupy(world, shot.x, shot.y, shot.radius)) { shot.life = 0; continue; }
     if (shot.hostile) {
-      if (distance(shot, p) < shot.radius + p.radius) { hurtPlayer(state, shot.damage); shot.life = 0; }
+      if (distanceSquared(shot, p) < (shot.radius + p.radius) ** 2) { hurtPlayer(state, shot.damage); shot.life = 0; }
     } else {
-      for (const enemy of state.enemies) {
-        if (enemy.dead || distance(shot, enemy) > shot.radius + enemy.radius) continue;
-        hitEnemy(state, enemy, shot.damage); shot.life = 0; event(state, 'hit', shot.x, shot.y, { damage: shot.damage }); break;
+      let target = Infinity;
+      for (const i of index.query(shot.x, shot.y, shot.radius + index.maxRadius, nearby)) {
+        const enemy = state.enemies[i];
+        if (!enemy.dead && i < target && distanceSquared(shot, enemy) <= (shot.radius + enemy.radius) ** 2) target = i;
+      }
+      if (target !== Infinity) {
+        hitEnemy(state, state.enemies[target], shot.damage); shot.life = 0; event(state, 'hit', shot.x, shot.y, { damage: shot.damage });
       }
     }
   }

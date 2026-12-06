@@ -1,5 +1,8 @@
 import { isWalkable, canOccupy } from './grid.js';
 
+const CARDINAL = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const NEIGHBORS = [[0, 0], ...CARDINAL];
+
 /** Shared cardinal flow field; one flood fill when the player's tile changes. */
 export function buildFlowField(world, position) {
   const column = Math.floor(position.x / world.tileSize), row = Math.floor(position.y / world.tileSize);
@@ -10,7 +13,7 @@ export function buildFlowField(world, position) {
   let head = 0, tail = 1; queue[0] = start; distances[start] = 0;
   while (head < tail) {
     const index = queue[head++], x = index % world.columns, y = Math.floor(index / world.columns);
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+    for (const [dx, dy] of CARDINAL) {
       const nx = x + dx, ny = y + dy, next = ny * world.columns + nx;
       if (isWalkable(world, nx, ny) && distances[next] < 0) { distances[next] = distances[index] + 1; queue[tail++] = next; }
     }
@@ -26,12 +29,12 @@ export function lineClear(world, a, b, radius = 3) {
   return true;
 }
 
-export function pursue(world, flow, entity, target, dt, speed = entity.speed) {
+export function pursue(world, flow, entity, target, dt, speed = entity.speed, sight = lineClear(world, entity, target, entity.radius)) {
   let destination = target;
-  if (!lineClear(world, entity, target, entity.radius)) {
+  if (!sight) {
     const column = Math.floor(entity.x / world.tileSize), row = Math.floor(entity.y / world.tileSize);
     let best = Infinity;
-    for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
+    for (const [dx, dy] of NEIGHBORS) {
       const x = column + dx, y = row + dy;
       if (!isWalkable(world, x, y)) continue;
       const distance = flow[y * world.columns + x];

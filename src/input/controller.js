@@ -2,7 +2,7 @@ import { createKeyboard } from './keyboard.js';
 import { createPointerPad } from './pointer.js';
 import { createJoystick, TOUCH_MODES } from './joystick.js';
 
-export function createInput({ keyboardTarget, pad, joystick, touchMode = joystick ? 'fixed' : 'arrows' }) {
+export function createInput({ keyboardTarget, pad, joystick, touchMode = joystick ? 'floating' : 'arrows' }) {
   const arrows = createPointerPad(pad), stick = joystick ? createJoystick(joystick) : null;
   const sources = [createKeyboard(keyboardTarget), arrows, ...(stick ? [stick] : [])];
   let enabled = true, mode;

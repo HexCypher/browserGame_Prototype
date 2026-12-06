@@ -5,6 +5,7 @@ import { createRun, stepRun } from './simulation/run.js';
 import { characters, blessings } from './simulation/content.js';
 import { chooseBlessing } from './simulation/upgrades.js';
 import { createRenderer } from './presentation/cathedral-renderer.js';
+import { createFramePacer } from './presentation/frame-pacer.js';
 import { createAudio } from './presentation/audio.js';
 import { createInput } from './input/controller.js';
 import { createStore } from './persistence/store.js';
@@ -22,7 +23,8 @@ if (!saved.value) profile.reducedEffects = window.matchMedia('(prefers-reduced-m
 const audio = createAudio();
 const input = createInput({ keyboardTarget: document, pad: get('direction-pad'), touchMode: profile.touchControls,
   joystick: { surface: canvas, zone: get('joystick-zone'), base: get('joystick-base'), thumb: get('joystick-thumb') } });
-let world, state, renderer, frameId, previousTime = null, uiTime = 0, toastUntil = 0, lastStatus = '', recorded = false;
+let world, state, renderer, frameId, previousTime = null, uiTime = 0, toastUntil = 0, lastStatus = '', recorded = false, relicSignature = '';
+const framePacer = createFramePacer();
 const clock = createFixedStep({ fixedDelta: config.fixedDelta, maxFrameDelta: config.maxFrameDelta,
   step: dt => { if (state.status === 'playing') stepRun(state, world, input.read(), dt, { spawnExclusion: renderer.getSpawnExclusion(state) }); } });
 const timeText = seconds => `${String(Math.floor(seconds / 60)).padStart(2,'0')}:${String(Math.floor(seconds % 60)).padStart(2,'0')}`;
@@ -105,10 +107,14 @@ function updateHUD() {
   if (boss) { get('boss-fill').style.width = `${boss.hp / boss.maxHp * 100}%`; get('boss-name').textContent = boss.hp < boss.maxHp * .5 ? 'THE BELLKEEPER · UNBOUND' : 'THE BELLKEEPER'; }
   get('objective').textContent = state.bossSpawned ? 'Silence the Bellkeeper.' : `The Black Bell awakens in ${timeText(Math.max(0,150-state.time))}`;
   get('shrines').textContent = `◇ ${state.shrines.filter(shrine => shrine.used).length} / ${state.shrines.length} reliquaries`;
-  get('relics').replaceChildren();
-  for (const [key, rank] of Object.entries(p.ranks)) {
-    const relic=document.createElement('span'); relic.className='relic'; relic.title=`${blessings[key].name} · Rank ${rank}`; relic.setAttribute('aria-label',relic.title); relic.textContent=blessings[key].icon;
-    const number=document.createElement('small');number.textContent=rank;relic.append(number);get('relics').append(relic);
+  const signature=JSON.stringify(p.ranks);
+  if(signature!==relicSignature) {
+    relicSignature=signature;
+    get('relics').replaceChildren();
+    for (const [key, rank] of Object.entries(p.ranks)) {
+      const relic=document.createElement('span'); relic.className='relic'; relic.title=`${blessings[key].name} · Rank ${rank}`; relic.setAttribute('aria-label',relic.title); relic.textContent=blessings[key].icon;
+      const number=document.createElement('small');number.textContent=rank;relic.append(number);get('relics').append(relic);
+    }
   }
   renderer.minimap(state,world);
 }
@@ -173,7 +179,10 @@ function frame(timestamp) {
       if(event.type==='shrine') toast('Reliquary kindled. Health restored. Souls gathered.');
     }
   }
-  syncStatus();renderer.render(state,world,state.status==='playing'?alpha:1,elapsed);
+  syncStatus();
+  // High-refresh displays still simulate every RAF, but only paint up to 60 times/second.
+  const renderElapsed=framePacer.advance(elapsed);
+  if(renderElapsed!==null) renderer.render(state,world,state.status==='playing'?alpha:1,renderElapsed);
   uiTime+=elapsed;if(uiTime>=.1) {updateHUD();uiTime=0;}
   if(timestamp>toastUntil) get('toast').classList.remove('visible');
   frameId=requestAnimationFrame(frame);

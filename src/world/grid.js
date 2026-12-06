@@ -5,7 +5,7 @@ export function isWalkable(world, column, row) {
 }
 
 export function canOccupy(world, x, y, radius) {
-  if (![x, y, radius].every(Number.isFinite) || radius <= 0) return false;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius) || radius <= 0) return false;
   const size = world.tileSize;
   if (x - radius < 0 || y - radius < 0 || x + radius > world.columns * size || y + radius > world.rows * size) return false;
   for (let row = Math.floor((y - radius) / size); row <= Math.floor((y + radius) / size); row++) {

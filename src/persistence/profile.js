@@ -1,7 +1,7 @@
 export const PROFILE_KEY = 'vesper.profile';
 export const PROFILE_VERSION = 1;
 export function createProfile() {
-  return { seed: 'the-black-bell', character: 'penitent', runs: 0, wins: 0, bestTime: 0, bestKills: 0, sound: false, reducedEffects: false, touchControls: 'fixed' };
+  return { seed: 'the-black-bell', character: 'penitent', runs: 0, wins: 0, bestTime: 0, bestKills: 0, sound: false, reducedEffects: false, touchControls: 'floating' };
 }
 // Additive v1 field: old records remain valid and acquire the default on load.
 export function restoreProfile(value) { return { ...createProfile(), ...(validateProfile(value) ? value : {}) }; }

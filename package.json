@@ -1,6 +1,6 @@
 {
   "name": "vesper-black-bell",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "Vesper: The Black Bell — a modular, dependency-free gothic survival bullet hell.",
@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "preview": "node scripts/serve.mjs --root dist",
+    "benchmark": "node scripts/benchmark.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test",
     "check": "node scripts/check.mjs && node --test"
