@@ -14,9 +14,29 @@ Choose a covenant, gather lost souls, and survive until the Black Bell awakens a
 | The Oracle | Twin bolts and wider soul gathering, with less vitality |
 | The Exile | Faster movement and a circling thorn relic |
 
-Souls attract when you approach them. Ascending pauses the world and offers three blessings. Eight passive blessing types develop bolts, multishot, orbiting thorns, periodic holy pulses, movement, vitality, and soul gathering. Four gold reliquaries, marked on the minimap, each restore health and grant souls once per run. All weapons and relics attack automatically.
+Souls attract when you approach them. Ascending pauses the world and offers three blessings. Fifteen passive blessing types develop bolts, multishot, orbiting thorns, holy pulses, chain lightning, radial bone shards, movement, vitality, soul gathering, wards, armor, regeneration, projectile speed, and area reach. Four gold reliquaries, marked on the minimap, each restore health and grant souls once per run. All weapons and relics attack automatically.
 
 Ghouls pursue, wraiths drift through ruins, acolytes fire fans, and gargoyles telegraph a charge. The Bellkeeper releases rotating rings, aimed volleys, and delayed ground attacks, becoming more dangerous below half health. Bright rose projectiles are hostile; pale gold projectiles are yours. Pillars block movement and projectiles; flying enemies can cross them.
+
+## Wards, supplies and rerolls
+
+Every covenant begins with one **ward charge**. It intercepts a hostile bullet before it reaches you, then replenishes one charge every 8 seconds. The blue ring and HUD show charge capacity and recharge progress. **Saint’s aegis** increases capacity and shortens recharge. Contact and ground attacks still require dodging; **Ossuary plate** reduces health damage and **Living covenant** regenerates health.
+
+Start each vigil with **3 blessing rerolls**. Tap Reroll during ascension to spend one and draw different eligible choices. Rerolling keeps the world paused. Raven’s omens replenish rerolls, up to 9. No charge is spent when every remaining blessing is already shown.
+
+Twelve supplies are scattered at the start, including five near the starting area. Two more attempt to spawn near the player every 14 seconds. They last 90 seconds, with at most 18 present. Supply icons also appear on the minimap.
+
+| Supply | Effect |
+| --- | --- |
+| Crimson chalice | Restore 30 health |
+| Ward ember | Refill all ward charges |
+| Raven’s omen | Add one blessing reroll |
+| Soul lodestone | Gather every loose soul on the map |
+| Cinder seal | Deal 80 damage nearby and erase hostile bullets in a 350-unit radius, scaled by area reach |
+
+**Storm reliquary** chains lightning through visible enemies every 3.5 seconds. **Grave bloom** fires radial bone shards every 5 seconds. Both work automatically. Higher ranks improve them; armor, regeneration, projectile speed, and area reach add more ways to shape a run.
+
+Open **Pause → Statistics** for current health, movement, pickup radius, volley/reload time, projectile speed/count, damage, armor, regeneration, area scaling, ward recharge, relic values, and run totals. These values include current upgrades. The pause menu also contains a supply guide.
 
 ## Controls
 
@@ -25,6 +45,8 @@ Ghouls pursue, wraiths drift through ruins, acolytes fire fans, and gargoyles te
 | Move | WASD or arrow keys, in every mode | Choose arrows, stationary joystick, or floating joystick |
 | Choose blessing | 1 / 2 / 3, or click | Tap a card |
 | Pause / resume | Escape or P | Pause and Return buttons |
+| Reroll blessings | Click Reroll | Tap Reroll |
+| View current stats | Pause → Statistics | Pause → Statistics |
 
 Choose **Touch movement** on the title or pause screen. The preference is saved on this device. Floating joystick is the default for new profiles and older profiles without a movement setting. A previously saved choice is retained; select Floating joystick once to switch it.
 
@@ -70,7 +92,7 @@ Open **Cathedral seed** on the title screen to change the map. The same seed and
 | `tests/` | Node's built-in test runner |
 | `scripts/` | Cross-platform dev server, syntax checks, and static packaging |
 
-See [architecture and extension contracts](docs/architecture.md), [the original survival experiment](docs/experiment-02.md), and [the mobile-control experiment](docs/experiment-03.md). The original small movement, camera, generic store, and session modules remain available for isolated experiments; Vesper uses the run/profile adapters.
+See [architecture and extension contracts](docs/architecture.md), [the original survival experiment](docs/experiment-02.md), [the mobile-control experiment](docs/experiment-03.md), and [wards, supplies and relics](docs/experiment-05.md). The original small movement, camera, generic store, and session modules remain available for isolated experiments; Vesper uses the run/profile adapters.
 
 ```sh
 npm run check
@@ -78,7 +100,7 @@ npm run build
 npm run preview
 ```
 
-`check` parses every JavaScript module and runs the headless tests. The suite covers generation, collision, input cleanup, camera centering, offscreen spawning, combat, navigation, deterministic replay, choices, death/victory, persistence, and a three-minute stress run. It also builds the site and fetches every imported module through a nested Pages-style URL. The stress test uses extra health to reach later systems; it is a stability check, not a difficulty assessment.
+`check` parses every JavaScript module and runs the headless tests. The suite covers generation, collision, input cleanup, camera centering, offscreen spawning, combat, navigation, deterministic replay, rerolls, shields, armor, regeneration, periodic supplies, stat accuracy, death/victory, persistence, and three-minute runs with ordinary and fully upgraded loadouts. It also builds the site and fetches every imported module through a nested Pages-style URL. The stress test uses extra health to reach later systems; it is a stability check, not a difficulty assessment.
 
 `build` copies only `index.html`, `src/`, and `styles/` into ignored `dist/`, with `.nojekyll`. There is no transpilation or minification. All imports and assets use relative paths. The dev server has no hot reload; refresh after editing.
 

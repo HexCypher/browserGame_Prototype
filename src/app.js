@@ -2,8 +2,10 @@ import { config } from './config.js';
 import { createFixedStep } from './core/fixed-step.js';
 import { generateCathedral } from './generation/cathedral.js';
 import { createRun, stepRun } from './simulation/run.js';
-import { characters, blessings } from './simulation/content.js';
-import { chooseBlessing } from './simulation/upgrades.js';
+import { characters, blessings, supplies } from './simulation/content.js';
+import { chooseBlessing, rerollBlessings, canReroll } from './simulation/upgrades.js';
+import { playerStats } from './simulation/stats.js';
+import { renderStats } from './presentation/stats-panel.js';
 import { createRenderer } from './presentation/cathedral-renderer.js';
 import { createFramePacer } from './presentation/frame-pacer.js';
 import { createAudio } from './presentation/audio.js';
@@ -55,8 +57,16 @@ function updateSettings() {
 function setSound() {
   profile.sound = audio.enable(!profile.sound); audio.setActive(state.status === 'playing'); updateSettings(); saveProfile();
 }
+function showPauseStats(show) {
+  get('pause-main').hidden=show;get('pause-stats').hidden=!show;
+  get('pause-vigil').setAttribute('aria-pressed',String(!show));get('pause-statistics').setAttribute('aria-pressed',String(show));
+  if(show)renderStats(get('current-stats'),playerStats(state));
+}
 function buildChoices() {
   get('upgrade-level').textContent = `ASCENSION ${state.player.level} · SOUL ASCENDANT`;
+  const available=canReroll(state);
+  get('reroll-blessings').disabled=!available;get('reroll-blessings').textContent=`REROLL · ${state.player.rerolls} LEFT`;
+  get('reroll-help').textContent=available?'Spend an omen to draw different blessings.':state.player.rerolls?'All remaining blessings are already shown.':'Find a Raven’s omen to gain another reroll.';
   get('blessing-choices').replaceChildren();
   state.choices.forEach((key, index) => {
     const item = blessings[key] ?? { name: 'Last mercy', kind: 'RESTORATION', icon: '✦', description: 'Restore all your health.' };
@@ -82,8 +92,8 @@ function syncStatus() {
   input.setEnabled(playing);
   get('controls').inert = !playing; get('hud').inert = !playing; canvas.inert = !playing;
   audio.setActive(playing);
-  if (state.status === 'upgrade') { buildChoices(); get('blessing-choices').querySelector('button')?.focus({ preventScroll:true }); }
-  if (state.status === 'paused') get('resume').focus({ preventScroll:true });
+  if (state.status === 'upgrade') { get('reroll-status').textContent='';buildChoices(); get('blessing-choices').querySelector('button')?.focus({ preventScroll:true }); }
+  if (state.status === 'paused') {showPauseStats(false);get('resume').focus({ preventScroll:true });}
   if (state.status === 'ready') { updateRecords(); get('begin').focus({ preventScroll:true }); }
   if (['dead','won'].includes(state.status)) {
     const victory = state.status === 'won';
@@ -100,6 +110,9 @@ function updateHUD() {
   const p = state.player;
   get('covenant-name').textContent = characters[state.characterId].name;
   get('health-text').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`; get('health-fill').style.width = `${p.hp / p.maxHp * 100}%`;
+  get('ward-text').textContent=`WARD ${p.shield} / ${p.shieldMax}`;
+  get('ward-status').textContent=p.shield===p.shieldMax?'READY':`+1 IN ${Math.ceil(p.shieldRecharge-p.shieldClock)}s`;
+  get('ward-fill').style.width=`${(p.shield+(p.shield<p.shieldMax?p.shieldClock/p.shieldRecharge:0))/p.shieldMax*100}%`;
   get('level').textContent = `LV ${p.level}`; get('xp-text').textContent = `${p.xp} / ${p.xpNext}`; get('soul-fill').style.width = `${Math.min(100,p.xp / p.xpNext * 100)}%`;
   get('timer').textContent = timeText(state.time); get('kills').textContent = `${state.kills} slain`; get('wave').textContent = `TOLL ${String(state.wave).padStart(2,'0')}`;
   const boss = state.enemies.find(enemy => enemy.type === 'boss' && !enemy.dead);
@@ -127,7 +140,7 @@ function makeRun(seed, playing) {
   document.querySelectorAll('[data-character]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.character===profile.character)));
   get('toast').classList.remove('visible');
   syncStatus();updateHUD();saveProfile();
-  if(playing) { profile.sound=audio.enable(profile.sound);audio.setActive(true);updateSettings();focusGame();toast('Gather the lost souls. Your weapon fires automatically.'); }
+  if(playing) { profile.sound=audio.enable(profile.sound);audio.setActive(true);updateSettings();focusGame();toast('Your ward blocks bullets and recharges. Gather souls to grow stronger.'); }
 }
 function begin() {
   const seed=get('seed').value.trim();
@@ -137,6 +150,17 @@ function begin() {
 function pause() { if(state?.status==='playing') { state.status='paused';syncStatus(); } }
 function resume() { if(state?.status==='paused') { state.status='playing';syncStatus();focusGame(); } }
 
+get('pause-vigil').addEventListener('click',()=>showPauseStats(false));
+get('pause-statistics').addEventListener('click',()=>showPauseStats(true));
+get('reroll-blessings').addEventListener('click',()=>{
+  if(!rerollBlessings(state))return;
+  buildChoices();get('reroll-status').textContent=`New blessings drawn. ${state.player.rerolls} rerolls remain.`;
+  get('blessing-choices').querySelector('button')?.focus({preventScroll:true});
+});
+for(const supply of Object.values(supplies)) {
+  const item=document.createElement('p'),name=document.createElement('strong');name.textContent=`${supply.icon} ${supply.name}. `;
+  item.append(name,document.createTextNode(supply.description));get('supply-guide').append(item);
+}
 get('begin-form').addEventListener('submit',event=>{event.preventDefault();begin();});
 document.querySelectorAll('[data-character]').forEach(button=>button.addEventListener('click',()=>{profile.character=button.dataset.character;makeRun(profile.seed,false);}));
 get('pause').addEventListener('click',pause);get('resume').addEventListener('click',resume);
@@ -176,6 +200,7 @@ function frame(timestamp) {
     for(const event of events) {
       if(event.type==='wave') toast(`Toll ${event.wave}. The dead grow restless.`);
       if(event.type==='boss') toast('The Black Bell tolls. The Bellkeeper has awoken.');
+      if(event.type==='supply')toast(`${supplies[event.kind].name} · ${event.kind==='lodestone'?event.amount+' souls gathered.':event.kind==='chalice'?Math.round(event.amount)+' vitality restored.':supplies[event.kind].description}`);
       if(event.type==='shrine') toast('Reliquary kindled. Health restored. Souls gathered.');
     }
   }
@@ -188,7 +213,7 @@ function frame(timestamp) {
   frameId=requestAnimationFrame(frame);
 }
 try {
-  renderer=createRenderer(canvas,get('minimap'));updateSettings();makeRun(profile.seed,false);notice('');
+  renderer=createRenderer(canvas,get('minimap'),{supplies});updateSettings();makeRun(profile.seed,false);notice('');
   if(saved.status==='unavailable') notice('Local storage is unavailable. Records last until this page closes.');
   frameId=requestAnimationFrame(frame);
 } catch(error) {

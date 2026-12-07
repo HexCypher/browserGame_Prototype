@@ -2,6 +2,7 @@ import { canOccupy } from '../world/grid.js';
 import { lineClear, pursue } from '../world/navigation.js';
 import { random } from './random.js';
 import { SpatialIndex } from '../world/spatial-index.js';
+import { combatStats } from './stats.js';
 
 const TAU = Math.PI * 2;
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -11,14 +12,16 @@ export function event(state, type, x, y, extra = {}) { state.events.push({ type,
 export function hurtPlayer(state, amount) {
   const p = state.player;
   if (state.status !== 'playing' || p.invincible > 0) return false;
-  p.hp = Math.max(0, p.hp - amount); p.invincible = .75;
-  event(state, 'hurt', p.x, p.y, { amount });
+  const damage=Math.min(p.hp,Math.max(1,amount-p.armor));
+  p.hp -= damage; p.invincible = .75;state.metrics.damageTaken+=damage;
+  event(state, 'hurt', p.x, p.y, { amount:damage });
   if (p.hp === 0) { state.status = 'dead'; event(state, 'death', p.x, p.y); }
   return true;
 }
 
 export function hitEnemy(state, enemy, damage) {
   if (enemy.dead) return;
+  state.metrics.damageDealt+=Math.max(0,Math.min(enemy.hp,damage));
   enemy.hp -= damage; enemy.flash = .1;
   if (enemy.hp > 0) return;
   enemy.dead = true; state.kills++;
@@ -37,8 +40,9 @@ function bullet(state, source, angle, speed, hostile, extra = {}) {
 }
 
 export function updateWeapons(state, world, dt) {
-  const p = state.player;
+  const p = state.player, stats=combatStats(p);
   p.shotClock -= dt; p.censerClock -= dt;
+  p.stormClock-=dt;p.bloomClock-=dt;
   if (p.shotClock <= 0) {
     let target, closest = 650;
     for (const enemy of state.enemies) {
@@ -47,23 +51,47 @@ export function updateWeapons(state, world, dt) {
     }
     if (target) {
       const angle = Math.atan2(target.y - p.y, target.x - p.x);
-      for (let index = 0; index < p.multishot; index++) bullet(state, p, angle + (index - (p.multishot - 1) / 2) * .12, 660, false);
-      p.shotClock = Math.max(.1, p.interval); event(state, 'shot', p.x, p.y);
+      for (let index = 0; index < p.multishot; index++) bullet(state, p, angle + (index - (p.multishot - 1) / 2) * .12, stats.boltSpeed, false);
+      p.shotClock = stats.volleyInterval; event(state, 'shot', p.x, p.y);
     }
   }
   if (p.censer > 0 && p.censerClock <= 0) {
-    const radius = 150 + p.censer * 15;
-    for (const enemy of state.enemies) if (distance(enemy, p) < radius) hitEnemy(state, enemy, 24 + p.censer * 18);
+    const radius = stats.pulseRadius;
+    for (const enemy of state.enemies) if (distanceSquared(enemy, p) < radius*radius) hitEnemy(state, enemy, stats.pulseDamage);
     p.censerClock = 4; event(state, 'censer', p.x, p.y, { radius });
   }
-  if (p.halo) {
-    for (const enemy of state.enemies) {
-      if (enemy.haloHit > 0 || distance(enemy, p) > 125) continue;
-      for (let index = 0; index < p.halo + 1; index++) {
-        const angle = state.time * 2 + index / (p.halo + 1) * TAU;
-        const thorn = { x: p.x + Math.cos(angle) * 83, y: p.y + Math.sin(angle) * 83 };
-        if (distance(enemy, thorn) < enemy.radius + 12) { hitEnemy(state, enemy, 20 + p.halo * 10); enemy.haloHit = .5; break; }
+  if(state.status!=='playing')return;
+  if(p.storm&&p.stormClock<=0) {
+    let source=p;const struck=new Set(),points=[{x:p.x,y:p.y}];
+    for(let jump=0;jump<stats.stormTargets;jump++) {
+      let target,closest=(jump===0?500:stats.stormRange)**2;
+      for(const enemy of state.enemies) {
+        const square=distanceSquared(source,enemy);
+        if(!enemy.dead&&!struck.has(enemy)&&square<closest&&lineClear(world,source,enemy,3)){target=enemy;closest=square;}
       }
+      if(!target)break;
+      struck.add(target);points.push({x:target.x,y:target.y});source=target;hitEnemy(state,target,stats.stormDamage);
+      if(state.status!=='playing')break;
+    }
+    if(struck.size){p.stormClock=stats.stormInterval;event(state,'lightning',p.x,p.y,{points});}
+    else p.stormClock=.15;
+  }
+  if(state.status!=='playing')return;
+  if(p.bloom&&p.bloomClock<=0) {
+    for(let i=0;i<stats.bloomCount;i++)bullet(state,p,i/stats.bloomCount*TAU+state.time*.3,stats.boltSpeed*.65,false,{damage:stats.bloomDamage,life:1.1,kind:'bone',radius:5});
+    p.bloomClock=stats.bloomInterval;event(state,'bloom',p.x,p.y,{radius:55});
+  }
+  if (p.halo) {
+    const thorns=Array.from({length:stats.thornCount},(_,i)=>{
+      const angle=state.time*2+i/stats.thornCount*TAU;
+      return {x:p.x+Math.cos(angle)*stats.thornRadius,y:p.y+Math.sin(angle)*stats.thornRadius};
+    });
+    for (const enemy of state.enemies) {
+      if (enemy.dead||enemy.haloHit > 0 || distanceSquared(enemy,p)>(stats.thornRadius+stats.thornSize+enemy.radius)**2) continue;
+      for (const thorn of thorns) {
+        if (distanceSquared(enemy, thorn) < (enemy.radius + stats.thornSize)**2) { hitEnemy(state, enemy, stats.thornDamage); enemy.haloHit = .5; break; }
+      }
+      if(state.status!=='playing')return;
     }
   }
 }
@@ -135,11 +163,21 @@ export function updateEnemies(state, world, dt) {
 }
 
 export function updateProjectiles(state, world, dt, index = new SpatialIndex(state.enemies)) {
-  const p = state.player, nearby = [];
+  const p = state.player, nearby = [], wardRadius=combatStats(p).wardRadius;
   for (const shot of state.bullets) {
+    if(shot.life<=0)continue;
+    const oldX=shot.x,oldY=shot.y;
     shot.x += shot.vx * dt; shot.y += shot.vy * dt; shot.life -= dt;
     if (!canOccupy(world, shot.x, shot.y, shot.radius)) { shot.life = 0; continue; }
     if (shot.hostile) {
+      // Swept shield collision also catches fast bullets crossing the entire ward in a tick.
+      if(p.shield>0) {
+        const dx=shot.x-oldX,dy=shot.y-oldY,length=dx*dx+dy*dy;
+        const t=length?Math.max(0,Math.min(1,((p.x-oldX)*dx+(p.y-oldY)*dy)/length)):0;
+        if((oldX+dx*t-p.x)**2+(oldY+dy*t-p.y)**2<=(wardRadius+shot.radius)**2) {
+          p.shield--;state.metrics.blocked++;shot.life=0;event(state,'block',oldX+dx*t,oldY+dy*t);continue;
+        }
+      }
       if (distanceSquared(shot, p) < (shot.radius + p.radius) ** 2) { hurtPlayer(state, shot.damage); shot.life = 0; }
     } else {
       let target = Infinity;
@@ -149,6 +187,7 @@ export function updateProjectiles(state, world, dt, index = new SpatialIndex(sta
       }
       if (target !== Infinity) {
         hitEnemy(state, state.enemies[target], shot.damage); shot.life = 0; event(state, 'hit', shot.x, shot.y, { damage: shot.damage });
+        if(state.status!=='playing')break;
       }
     }
   }

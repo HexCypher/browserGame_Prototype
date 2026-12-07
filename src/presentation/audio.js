@@ -39,6 +39,9 @@ export function createAudio() {
         if (event.type === 'hurt') tone(95, 35, .24, .16, 'sawtooth');
         if (['boss', 'bell'].includes(event.type)) { tone(82, 65, 1.3, .2); tone(245, 240, .7, .08); }
         if (['level', 'shrine', 'victory'].includes(event.type)) { tone(330, 660, .7, .1); tone(495, 990, .8, .06); }
+        if (event.type === 'block') tone(720,430,.12,.035,'triangle');
+        if (event.type === 'supply') {tone(440,880,.25,.06);tone(660,990,.3,.035);}
+        if (event.type === 'lightning') tone(220,70,.14,.045,'triangle');
         if (event.type === 'death') tone(140, 25, 1.5, .15);
       }
     },

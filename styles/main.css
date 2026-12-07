@@ -747,7 +747,7 @@ h1{
   background:#090d16d9;
   backdrop-filter:blur(6px);
   display:flex;
-  align-items:center;
+  align-items:safe center;
   justify-content:center;
   padding:30px
 }
@@ -1203,4 +1203,35 @@ h2{
     transition:none!important;
     scroll-behavior:auto!important
   }
+}
+
+.ward-row{display:flex;justify-content:space-between;margin-top:7px;font-size:8px;letter-spacing:.08em;color:#a7c9e0}
+.ward-track{height:3px;background:#243340;margin-top:4px}
+.ward-track>div{height:100%;background:#92bfdf;transition:width .1s}
+.pause-panel{max-width:760px}
+.pause-navigation{position:sticky;top:-1px;z-index:2;padding:8px 0 14px;background:#171923}
+.pause-navigation>.primary{width:100%;min-height:48px}
+.pause-switcher{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;gap:8px}
+.pause-switcher button{min-height:44px}
+.pause-switcher button[aria-pressed=true]{border-color:var(--gold);color:#e9c993;background:#43332c}
+#pause-main{padding-top:22px}
+.stats-section{text-align:left;margin-top:24px}
+.stats-section h3{font:18px Georgia;color:#d7bb88;margin:0 0 12px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.stats-grid>div{padding:13px 12px;background:#111722;border:1px solid #aa8f5d22;min-width:0}
+.stats-grid dt{font-size:10px;line-height:1.4;color:#aaa3af}
+.stats-grid dd{font-size:14px;line-height:1.5;margin:7px 0 0;color:#e6d9bd;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.panel .stats-note{font:11px/1.7 system-ui;text-align:left;margin:23px 0 0}
+.supply-guide{text-align:left;font-size:12px;margin-top:22px;color:#b6abbc}
+.supply-guide summary{cursor:pointer;padding:12px 0;min-height:44px;color:#d6ba86}
+.supply-guide p{font:12px/1.7 system-ui;margin:8px 0}.supply-guide strong{color:#d7cab7}
+.reroll-row{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px}
+.reroll-row button{min-height:48px;color:#d4b4ea;border-color:#9c7ab777;font-size:11px;letter-spacing:.08em}
+.reroll-row p{font-size:11px;line-height:1.6;color:#ada2b8;max-width:220px;text-align:left;margin:0}
+#reroll-status{display:block;min-height:0;color:#cbb1dc}
+@media(max-width:650px){
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .stats-grid>div{padding:10px}.stats-grid dd{font-size:13px}
+  .reroll-row{flex-direction:column;gap:9px}.reroll-row button{width:100%}.reroll-row p{text-align:center;max-width:none}
+  .hud .run-clock{top:88px}.boss-hud{top:173px}
 }
