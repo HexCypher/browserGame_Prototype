@@ -6,6 +6,8 @@ import { characters, blessings, supplies } from './simulation/content.js';
 import { chooseBlessing, rerollBlessings, canReroll } from './simulation/upgrades.js';
 import { playerStats } from './simulation/stats.js';
 import { renderStats } from './presentation/stats-panel.js';
+import { playerLoadout } from './simulation/loadout.js';
+import { renderLoadout } from './presentation/loadout-panel.js';
 import { createRenderer } from './presentation/cathedral-renderer.js';
 import { createFramePacer } from './presentation/frame-pacer.js';
 import { createAudio } from './presentation/audio.js';
@@ -60,10 +62,19 @@ function setSound() {
 function showPauseStats(show) {
   get('pause-main').hidden=show;get('pause-stats').hidden=!show;
   get('pause-vigil').setAttribute('aria-pressed',String(!show));get('pause-statistics').setAttribute('aria-pressed',String(show));
-  if(show)renderStats(get('current-stats'),playerStats(state));
+  if(show) {
+    const stats=playerStats(state);
+    renderLoadout(get('pause-loadout'),stats.loadout);
+    renderStats(get('current-stats'),stats);
+  }
 }
 function buildChoices() {
   get('upgrade-level').textContent = `ASCENSION ${state.player.level} · SOUL ASCENDANT`;
+  const loadout=playerLoadout(state.player);
+  renderLoadout(get('upgrade-loadout'),loadout,{compact:true});
+  get('loadout-help').textContent=loadout.some(group=>group.used===group.limit)
+    ? 'A full category offers upgrades to equipped items only. Each item uses one slot at every rank.'
+    : 'New items fill a slot. Upgrading an equipped item keeps the same slot.';
   const available=canReroll(state);
   get('reroll-blessings').disabled=!available;get('reroll-blessings').textContent=`REROLL · ${state.player.rerolls} LEFT`;
   get('reroll-help').textContent=available?'Spend an omen to draw different blessings.':state.player.rerolls?'All remaining blessings are already shown.':'Find a Raven’s omen to gain another reroll.';
@@ -72,11 +83,14 @@ function buildChoices() {
     const item = blessings[key] ?? { name: 'Last mercy', kind: 'RESTORATION', icon: '✦', description: 'Restore all your health.' };
     const button = document.createElement('button'); button.className = 'blessing';
     const glyph = document.createElement('span'); glyph.className = 'glyph'; glyph.textContent = item.icon;
-    const category = document.createElement('span'); category.className = 'eyebrow'; category.textContent = `${item.kind} · RANK ${(state.player.ranks[key] ?? 0) + 1}`;
+    const rank=state.player.ranks[key]??0;
+    const category = document.createElement('span'); category.className = 'eyebrow'; category.textContent = key==='restore'?'RESTORATION':`${item.kind} · ${rank?'UPGRADE':'NEW'}`;
+    button.dataset.category=item.category??'restore';
     const title = document.createElement('strong'); title.textContent = item.name;
     const description = document.createElement('p'); description.textContent = item.description;
+    const rankLabel=document.createElement('span');rankLabel.className='blessing-rank';rankLabel.textContent=key==='restore'?'Your equipped build is fully upgraded.':`Rank ${rank+1} / ${item.max}`;
     const shortcut = document.createElement('kbd'); shortcut.textContent = index + 1;
-    button.append(glyph,category,title,description,shortcut); button.addEventListener('click', () => selectBlessing(key)); get('blessing-choices').append(button);
+    button.append(glyph,category,title,description,rankLabel,shortcut); button.addEventListener('click', () => selectBlessing(key)); get('blessing-choices').append(button);
   });
 }
 function selectBlessing(key) {
@@ -123,11 +137,7 @@ function updateHUD() {
   const signature=JSON.stringify(p.ranks);
   if(signature!==relicSignature) {
     relicSignature=signature;
-    get('relics').replaceChildren();
-    for (const [key, rank] of Object.entries(p.ranks)) {
-      const relic=document.createElement('span'); relic.className='relic'; relic.title=`${blessings[key].name} · Rank ${rank}`; relic.setAttribute('aria-label',relic.title); relic.textContent=blessings[key].icon;
-      const number=document.createElement('small');number.textContent=rank;relic.append(number);get('relics').append(relic);
-    }
+    renderLoadout(get('loadout-hud'),playerLoadout(p),{compact:true});
   }
   renderer.minimap(state,world);
 }

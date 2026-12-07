@@ -12,9 +12,13 @@ Choose a covenant, gather lost souls, and survive until the Black Bell awakens a
 | --- | --- |
 | The Penitent | Higher vitality and stronger single bolts |
 | The Oracle | Twin bolts and wider soul gathering, with less vitality |
-| The Exile | Faster movement and a circling thorn relic |
+| The Exile | Faster movement and a starting Crown of thorns skill |
 
-Souls attract when you approach them. Ascending pauses the world and offers three blessings. Fifteen passive blessing types develop bolts, multishot, orbiting thorns, holy pulses, chain lightning, radial bone shards, movement, vitality, soul gathering, wards, armor, regeneration, projectile speed, and area reach. Four gold reliquaries, marked on the minimap, each restore health and grant souls once per run. All weapons and relics attack automatically.
+Souls attract when you approach them. Ascending pauses the world and offers up to three blessings, split into **Active Skills** and **Passive Relics**. You have **six slots in each category**. Active skills fire automatically; passive relics boost your stats. Four gold reliquaries, marked on the minimap, each restore health and grant souls once per run.
+
+All covenants start with **Votive bolts** and **Pilgrim’s ward**, occupying two skill slots. The Exile also starts with **Crown of thorns**, using a third. Other skills are **Hallowed censer**, **Storm reliquary**, and **Grave bloom**. The starting bolts and ward have one base rank and improve through passive relics; the other skills have four ranks. The current catalog contains six skills in total, with the same slot policy ready for future additions.
+
+Choose up to six of eleven passive relics: bolt/shard damage, reload speed, bullet count, movement, maximum health, pickup radius, ward capacity/recharge, armor, regeneration, area size, and projectile speed. Covenant starting stat advantages do not occupy relic slots. An item's higher ranks always use its existing slot. Once a category is full, level-up offers and rerolls only include upgrades to items already equipped in that category. When your equipped build is fully upgraded and no new item can fit, **Last mercy** restores health. The HUD, level-up screen, and **Pause → Statistics** show both categories and their slot counts.
 
 Ghouls pursue, wraiths drift through ruins, acolytes fire fans, and gargoyles telegraph a charge. The Bellkeeper releases rotating rings, aimed volleys, and delayed ground attacks, becoming more dangerous below half health. Bright rose projectiles are hostile; pale gold projectiles are yours. Pillars block movement and projectiles; flying enemies can cross them.
 
@@ -36,7 +40,7 @@ Twelve supplies are scattered at the start, including five near the starting are
 
 **Storm reliquary** chains lightning through visible enemies every 3.5 seconds. **Grave bloom** fires radial bone shards every 5 seconds. Both work automatically. Higher ranks improve them; armor, regeneration, projectile speed, and area reach add more ways to shape a run.
 
-Open **Pause → Statistics** for current health, movement, pickup radius, volley/reload time, projectile speed/count, damage, armor, regeneration, area scaling, ward recharge, relic values, and run totals. These values include current upgrades. The pause menu also contains a supply guide.
+Open **Pause → Statistics** for your equipped build, current health, movement, pickup radius, volley/reload time, projectile speed/count, damage, armor, regeneration, area scaling, ward recharge, skill effects, and run totals. These values include current upgrades. The pause menu also contains a supply guide.
 
 ## Controls
 
@@ -92,7 +96,7 @@ Open **Cathedral seed** on the title screen to change the map. The same seed and
 | `tests/` | Node's built-in test runner |
 | `scripts/` | Cross-platform dev server, syntax checks, and static packaging |
 
-See [architecture and extension contracts](docs/architecture.md), [the original survival experiment](docs/experiment-02.md), [the mobile-control experiment](docs/experiment-03.md), and [wards, supplies and relics](docs/experiment-05.md). The original small movement, camera, generic store, and session modules remain available for isolated experiments; Vesper uses the run/profile adapters.
+See [architecture and extension contracts](docs/architecture.md), [the original survival experiment](docs/experiment-02.md), [the mobile-control experiment](docs/experiment-03.md), and [wards, supplies and relics](docs/experiment-05.md), and [six skills and six passive relics](docs/experiment-06.md). The original small movement, camera, generic store, and session modules remain available for isolated experiments; Vesper uses the run/profile adapters.
 
 ```sh
 npm run check

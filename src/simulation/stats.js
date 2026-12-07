@@ -1,3 +1,5 @@
+import { playerLoadout } from './loadout.js';
+
 /** Shared derived combat values. UI reads these same values instead of guessing formulas. */
 export function combatStats(p) {
   return {
@@ -22,7 +24,7 @@ export function playerStats(state) {
     rerolls:p.rerolls, level:p.level, souls:state.souls, kills:state.kills, time:state.time,
     damageDealt:state.metrics.damageDealt, damageTaken:state.metrics.damageTaken,
     healing:state.metrics.healing, blocked:state.metrics.blocked, supplies:state.metrics.supplies,
-    pulseUnlocked:p.censer>0, ranks:{...p.ranks} };
+    pulseUnlocked:p.censer>0, ranks:{...p.ranks}, loadout:playerLoadout(p) };
 }
 
 export function healPlayer(state, amount) {

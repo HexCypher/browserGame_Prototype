@@ -60,7 +60,7 @@ test('runs accept only movement: legacy ability intents have no combat or moveme
   assert.equal(hurtPlayer(state,20),true);
 });
 
-test('passive relics still damage enemies automatically without player actions', () => {
+test('active skills damage enemies automatically without player actions', () => {
   const {state,world,p}=scenario();const enemy=enemyAt(state,world,'gargoyle',83);
   p.shotClock=100;p.halo=1;updateWeapons(state,world,1/60);assert.equal(enemy.hp,75);
   p.halo=0;p.censer=1;p.censerClock=0;updateWeapons(state,world,1/60);assert.equal(enemy.hp,33);

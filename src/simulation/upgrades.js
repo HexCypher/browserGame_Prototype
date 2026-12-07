@@ -1,9 +1,10 @@
 import { blessings } from './content.js';
 import { random } from './random.js';
 import { healPlayer } from './stats.js';
+import { canUpgrade } from './loadout.js';
 
 export function offerBlessings(state, excluded = []) {
-  const pool = Object.keys(blessings).filter(key => (state.player.ranks[key] ?? 0) < blessings[key].max);
+  const pool = Object.keys(blessings).filter(key => canUpgrade(state.player, key));
   for (let index = pool.length - 1; index > 0; index--) {
     const other = Math.floor(random(state) * (index + 1)); [pool[index], pool[other]] = [pool[other], pool[index]];
   }
@@ -14,7 +15,7 @@ export function offerBlessings(state, excluded = []) {
 
 export function canReroll(state) {
   return state.status==='upgrade'&&state.player.rerolls>0&&Object.keys(blessings).some(key=>
-    (state.player.ranks[key]??0)<blessings[key].max&&!state.choices.includes(key));
+    canUpgrade(state.player,key)&&!state.choices.includes(key));
 }
 export function rerollBlessings(state) {
   if(!canReroll(state))return false;
@@ -25,9 +26,12 @@ export function rerollBlessings(state) {
 export function chooseBlessing(state, key) {
   if (state.status !== 'upgrade' || !state.choices.includes(key)) return false;
   const p = state.player;
-  if (key === 'restore') healPlayer(state,p.maxHp);
+  if (key === 'restore') {
+    if(Object.keys(blessings).some(candidate=>canUpgrade(p,candidate)))return false;
+    healPlayer(state,p.maxHp);
+  }
   else {
-    if(!blessings[key]||(p.ranks[key]??0)>=blessings[key].max)return false;
+    if(!canUpgrade(p,key))return false;
     p.ranks[key] = (p.ranks[key] ?? 0) + 1;
     if (key === 'might') p.damage *= 1.3;
     if (key === 'haste') p.interval *= .84;

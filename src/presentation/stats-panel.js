@@ -15,7 +15,7 @@ export function renderStats(container,stats) {
       ['Reload / volley',seconds(s.volleyInterval)],['Volleys per second',number(1/s.volleyInterval)],['Bullet speed',`${number(s.boltSpeed)} units / s`],
       ['Bullets per volley',s.boltCount],['Area / reach',`${Math.round(s.areaScale*100)}%`],['Blessing rerolls',s.rerolls],
     ]],
-    ['Automatic relics',[
+    ['Active skill effects',[
       ['Orbiting thorns',s.thornCount||'Locked'],['Thorn orbit radius',s.thornCount?units(s.thornRadius):'—'],
       ['Holy pulse',s.pulseUnlocked?`${number(s.pulseDamage)} damage / 4 s`:'Locked'],['Pulse radius',s.pulseUnlocked?units(s.pulseRadius):'—'],
       ['Chain lightning',s.stormTargets?`${s.stormTargets} targets · ${number(s.stormDamage)} damage`:'Locked'],['Lightning jump range',s.stormTargets?units(s.stormRange):'—'],

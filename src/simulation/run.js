@@ -23,7 +23,7 @@ export function createRun(world, characterId = 'penitent') {
     magnet: character.magnet, multishot: character.multishot ?? 1, halo: character.halo ?? 0, censer: 0,
     armor:0,regeneration:0,areaScale:1,projectileSpeed:660,storm:0,bloom:0,stormClock:0,bloomClock:0,
     shield:1,shieldMax:1,shieldRecharge:8,shieldClock:0,rerolls:3,
-    ranks: {}, level: 1, xp: 0, xpNext: 9, invincible: 0, facingX: 0, facingY: 1,
+    ranks: { bolt: 1, ward: 1, ...(character.halo ? { halo: character.halo } : {}) }, level: 1, xp: 0, xpNext: 9, invincible: 0, facingX: 0, facingY: 1,
     shotClock: 0, censerClock: 2 });
   for (let i = 0; i < 140; i++) {
     const x = (1 + random(state) * (world.columns - 2)) * world.tileSize;

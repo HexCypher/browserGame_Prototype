@@ -50,8 +50,8 @@ test('rerolls never consume currency or random state when exhausted or no altern
   const{state,p}=scenario();state.status='upgrade';state.choices=['might','haste','fork'];p.rerolls=0;
   let before=structuredClone(state);assert.equal(rerollBlessings(state),false);assert.deepEqual(state,before);
   p.rerolls=3;for(const[key,definition]of Object.entries(blessings))p.ranks[key]=definition.max;
-  p.ranks.might=0;state.choices=['might'];before=structuredClone(state);assert.equal(rerollBlessings(state),false);assert.deepEqual(state,before);
-  p.ranks.haste=0;assert.ok(rerollBlessings(state));assert.deepEqual(new Set(state.choices),new Set(['might','haste']));
+  p.ranks.might=4;state.choices=['might'];before=structuredClone(state);assert.equal(rerollBlessings(state),false);assert.deepEqual(state,before);
+  p.ranks.haste=4;assert.ok(rerollBlessings(state));assert.deepEqual(new Set(state.choices),new Set(['might','haste']));
   p.ranks.might=p.ranks.haste=5;state.choices=offerBlessings(state);assert.deepEqual(state.choices,['restore']);assert.equal(canReroll(state),false);
 });
 
@@ -103,9 +103,9 @@ test('bone shards, projectile speed and area upgrades agree with the stat snapsh
   const before=structuredClone(state);playerStats(state);assert.deepEqual(state,before);
 });
 
-test('all upgraded relics run for three minutes with bounded effects and deterministic state',()=>{
+test('a full legal skill and relic build runs for three minutes with bounded effects and deterministic state',()=>{
   const world=generateCathedral('relic-stress',config.world).world;
-  const run=()=>{const state=createRun(world,'exile');for(const[key,definition]of Object.entries(blessings))for(let i=0;i<definition.max;i++)give(state,key);
+  const run=()=>{const state=createRun(world,'exile');for(const key of ['halo','censer','storm','bloom','might','haste','fork','reach','velocity','aegis'])while((state.player.ranks[key]??0)<blessings[key].max)give(state,key);
     state.player.hp=state.player.maxHp=1e6;state.player.xpNext=1e9;state.status='playing';
     for(let i=0;i<10800;i++){
       stepRun(state,world,{x:Math.cos(i/200),y:Math.sin(i/200)},1/60);state.events=[];

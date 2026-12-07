@@ -249,33 +249,31 @@ input[type=checkbox]{
   text-align:center;
   pointer-events:none
 }
-.relics{
-  position:absolute;
-  left:34px;
-  bottom:200px;
-  display:flex;
-  flex-wrap:wrap;
-  gap:6px;
-  max-width:220px
-}
-.relic{
-  width:36px;
-  height:36px;
-  background:#141822cc;
-  border:1px solid var(--line);
-  display:grid;
-  place-items:center;
-  position:relative;
-  color:var(--gold);
-  font:20px Georgia
-}
-.relic small{
-  position:absolute;
-  bottom:1px;
-  right:3px;
-  font:8px system-ui;
-  color:#e0d2b7
-}
+/* Shared loadout presentation for the HUD, ascension and pause screen. */
+.loadout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;text-align:left}
+.loadout-group{min-width:0;--slot-color:#d7bb88}
+.loadout-group.relic{--slot-color:#a4c8c0}
+.loadout-group h3{font:10px/1.5 system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--slot-color);margin:0 0 7px}
+.loadout-slots{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+.loadout-slot{min-width:0;display:grid;grid-template-columns:24px 1fr;gap:2px 8px;align-items:center;padding:8px;border:1px solid #393742;background:#121620cc;color:var(--slot-color);position:relative}
+.loadout-icon{font:22px Georgia;grid-row:span 2;text-align:center}
+.loadout-name{font:12px/1.4 system-ui;overflow-wrap:anywhere}
+.loadout-slot small{font:9px system-ui;color:#aba4b2}
+.loadout-slot.empty{border-style:dashed;color:#746f7d;background:#12162066}
+.loadout-slot.empty .loadout-name{font-size:11px}
+.loadout-compact .loadout-slots{grid-template-columns:repeat(6,minmax(0,1fr))}
+.loadout-compact .loadout-slot{display:grid;place-items:center;padding:0;height:32px;grid-template-columns:1fr;gap:0}
+.loadout-compact .loadout-icon{font-size:20px;grid-row:auto}
+.loadout-compact .loadout-slot small{position:absolute;bottom:1px;right:3px;font-size:8px;color:#ded7c9}
+.loadout-hud{position:absolute;left:34px;bottom:200px;grid-template-columns:1fr;gap:10px;width:220px;pointer-events:none}
+.loadout-hud .loadout-group h3{font-size:8px;text-shadow:0 1px 4px #000}
+#pause-loadout{margin-top:22px}
+#upgrade-loadout{max-width:530px;margin:0 auto 12px}
+.upgrade-panel>.loadout-help{font:11px/1.5 system-ui;margin:0 0 18px;color:#b4aabc}
+.panel .loadout-guide{font:12px/1.7 system-ui;color:#b4aabc}
+.blessing[data-category=relic]{border-color:#3c5752}
+.blessing[data-category=relic]>.glyph,.blessing[data-category=relic]>.eyebrow{color:#a4c8c0}
+.blessing-rank{display:block;font:10px/1.5 system-ui;color:#bcae97;margin-top:12px}
 .controls{
   z-index:2;
   position:absolute;
@@ -865,7 +863,7 @@ h2{
   width:100%;
   margin-top:10px
 }
-[data-state=ready] .hud,[data-state=ready] .controls,[data-state=ready] .map-panel,[data-state=ready] .objective,[data-state=ready] .relics{
+[data-state=ready] .hud,[data-state=ready] .controls,[data-state=ready] .map-panel,[data-state=ready] .objective,[data-state=ready] .loadout-hud{
   visibility:hidden
 }
 @media(pointer:coarse){
@@ -879,7 +877,7 @@ h2{
     bottom:max(23px,env(safe-area-inset-bottom))
   }
 
-  .relics{
+  .loadout-hud{
     bottom:200px
   }
   .map-panel{
@@ -938,7 +936,7 @@ h2{
   .map-panel{
     right:22px
   }
-  .relics{
+  .loadout-hud{
     left:22px
   }
 
@@ -1064,17 +1062,19 @@ h2{
     bottom:7px;
     white-space:nowrap
   }
-  .relics{
+  .loadout-hud{
     left:17px;
     bottom:200px;
-    max-width:170px;
-    gap:4px
+    width:190px;
+    gap:8px
   }
-  .relic{
-    width:28px;
-    height:28px;
-    font-size:16px
-  }
+  .loadout-hud .loadout-slot{height:27px}
+  .loadout-hud .loadout-icon{font-size:16px}
+  #upgrade-loadout{gap:10px}
+  #upgrade-loadout h3{font-size:8px}
+  #upgrade-loadout .loadout-slots{gap:3px}
+  #pause-loadout{gap:10px}
+  .blessing-rank{margin-top:7px}
   .modal{
     padding:18px;
     align-items:safe center
@@ -1166,7 +1166,7 @@ h2{
     grid-template-rows:repeat(3,44px)
   }
 
-  .relics{
+  .loadout-hud{
     bottom:200px
   }
   .modal{
